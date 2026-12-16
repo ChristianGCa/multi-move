@@ -1,0 +1,265 @@
+# MultiMove — Especificação do Produto (PRD)
+
+> Documento-fonte para gerar o jogo com Claude Code.
+> Versão 0.1 — 2026-12-16
+
+## 1. Visão
+
+Jogo web, gratuito e de código aberto, em que crianças de **5 a 10 anos** jogam
+com o **corpo inteiro** na frente da webcam do computador. Usado **em casa**
+(notebook) e **na escola** (computador ligado a um projetor ou TV).
+
+- Objetivo: **diversão e movimento**. Não é educativo.
+- Até **2 jogadores ao mesmo tempo**.
+- Estética **retrô** (pixel art, som 8-bit) desenhada **por cima da imagem real
+  da câmera**: a criança se vê, com o ambiente, e os elementos do jogo aparecem
+  em volta dela.
+- Idioma: **português (pt-BR)**.
+- Plataforma: **somente computador** (Chrome, Edge, Firefox recentes). Celular e
+  tablet ficam fora do escopo.
+
+## 2. Princípios de design (valem para tudo)
+
+1. **Não depender de leitura.** Toda instrução tem ícone ou animação e voz
+   (Web Speech API, `pt-BR`). O texto é apoio para o adulto.
+2. **Sem game over.** Errar tira pontos ou atordoa por um instante. A partida
+   sempre termina com uma tela de comemoração.
+3. **Rodadas curtas:** 60 s por padrão (configurável: 45, 60 ou 90).
+4. **Detecção generosa.** Hitboxes maiores que o desenho; em dúvida, a criança
+   ganha o ponto.
+5. **Feedback imediato** em todo acerto: som, partículas e número subindo.
+6. **Privacidade:** o vídeo **nunca sai do computador**. Sem servidor, sem
+   analytics, sem cookies de terceiros. Isso aparece escrito na tela inicial
+   (para pais e escolas).
+
+## 3. Escopo do MVP
+
+Incluído:
+- Tela inicial, configurações, calibração, seleção de 1 ou 2 jogadores.
+- Minijogo **Bolhas**.
+- Minijogo **Desvia!**
+- Tela de resultado.
+- Configurações salvas no `localStorage`.
+
+Fora do MVP (próximas versões): pular, agachar, estátua/imitar pose, modo
+aventura (sequência de minijogos), avatar no lugar da câmera, outros idiomas,
+celular/tablet.
+
+## 4. Fluxo de telas
+
+```
+Início ──► Jogadores (1 ou 2) ──► Calibração ──► Escolha do minijogo
+   ▲                                                    │
+   │                                                    ▼
+   └──── Resultado ◄──── Contagem 3-2-1 ◄───────── Partida (60 s)
+                │
+                └──► "Jogar de novo" (mesmo jogo, sem recalibrar)
+```
+
+### 4.1 Início
+- Logo, botão **Jogar** e ícone de engrenagem (configurações).
+- Aviso curto: "A câmera é usada só neste computador. Nenhuma imagem é enviada."
+- Aviso de segurança com ícone: "Deixe espaço livre em volta".
+- Pede permissão da câmera ao clicar em Jogar (não antes).
+
+### 4.2 Jogadores
+- Dois botões grandes: 1 jogador / 2 jogadores.
+
+### 4.3 Calibração
+- Câmera espelhada em tela cheia com **silhuetas tracejadas**: uma no centro
+  (1P) ou uma em cada metade (2P).
+- Voz: "Fique dentro do desenho e levante os braços!"
+- Passa quando cada jogador fica **1,5 s** com a pose de braços para cima,
+  com ombros, cotovelos, pulsos e nariz visíveis e confiança acima de 0,6.
+- Mede e guarda, por jogador:
+  - `shoulderWidth`: distância entre os ombros, a unidade de escala de tudo;
+  - `reachBox`: área que as mãos alcançam (braços para cima e abertos);
+  - `homeX`: posição horizontal de repouso.
+- Diagnósticos com ícone e voz:
+  - **Muito perto** (ombros ocupam mais de 45% da largura): "Dê um passo para trás".
+  - **Escuro** (luminância média baixa): "Acenda a luz".
+  - **Ninguém detectado** por 5 s: dica com desenho da distância (~2 m).
+- Funciona **só com a parte de cima do corpo**, porque os dois minijogos do MVP
+  não precisam de pernas. Isso resolve salas pequenas e câmeras baixas de notebook.
+
+### 4.4 Escolha do minijogo
+- Dois cartões grandes com animação em loop: Bolhas e Desvia!
+- Selecionáveis com mouse/teclado **e** com gesto: manter a mão sobre o cartão
+  por 1,5 s (anel de progresso em volta da mão). Assim a criança escolhe sozinha.
+
+### 4.5 Partida
+- HUD mínimo: tempo (barra que esvazia, não só número) e placar de cada jogador
+  na cor dele.
+- Tecla **Espaço** ou **P** pausa; **Esc** volta ao menu (atalhos do adulto ou
+  professor).
+- Se um jogador sai do quadro por mais de 2 s: pausa automática e "Volte para o
+  seu lugar!".
+
+### 4.6 Resultado
+- Placar animado, de 1 a 3 estrelas por jogador e confete.
+- Em 2P, o padrão é **cooperativo**: mostra a soma do time. O modo competitivo
+  pode ser ligado nas configurações.
+- Botões (mouse ou gesto): Jogar de novo / Trocar jogo.
+
+## 5. Minijogos
+
+Todas as medidas abaixo são em múltiplos de `shoulderWidth` (SW) do jogador, para
+funcionar igual com criança perto ou longe da câmera.
+
+### 5.1 Bolhas
+**Ideia:** bolhas sobem flutuando ao redor da criança; ela estoura com as mãos.
+
+- **Mãos:** ponto médio dos landmarks de pulso, indicador e mindinho de cada lado
+  (MediaPipe 15/17/19 e 16/18/20). Hitbox da mão: círculo de raio 0,35 SW.
+- **Onde nascem:** dentro do `reachBox` do jogador, saindo da parte de baixo e
+  subindo com leve zigue-zague. Nunca fora do alcance.
+- **Tipos:**
+  | Tipo | Visual | Pontos | Regra |
+  |---|---|---|---|
+  | Normal | bolha pixelada na cor do jogador | 1 | toque simples |
+  | Dourada | brilha e é mais rápida | 3 | rara (10%) |
+  | Gigante | grande e lenta | 5 | precisa das **duas mãos** dentro ao mesmo tempo ("bater palmas") |
+- **2 jogadores:** cada um tem bolhas da sua cor no seu lado e só estoura as
+  suas. Uma bolha que escapa não tira ponto.
+- **Dificuldade:**
+  | | Fácil | Médio | Difícil |
+  |---|---|---|---|
+  | Bolhas simultâneas por jogador | 3 | 5 | 7 |
+  | Velocidade de subida (SW/s) | 0,6 | 0,9 | 1,3 |
+  | Tamanho (raio, SW) | 0,6 | 0,45 | 0,35 |
+
+### 5.2 Desvia!
+**Ideia:** blocos pixelados caem do céu; a criança vai para os lados para
+desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos.
+
+- **Hitbox do jogador:** retângulo da cabeça e dos ombros (do nariz até 0,8 SW
+  acima, com a largura dos ombros mais uma margem de 0,1 SW). Movimento
+  **contínuo**, sem faixas fixas.
+- **Objetos:**
+  | Objeto | Efeito |
+  |---|---|
+  | Bloco/pedra | se acertar: piscar, som de "bonk", −2 pontos (mínimo 0) e 1 s de invencibilidade |
+  | Estrela | +1 ponto |
+  | Estrela grande (rara) | +5 pontos |
+- **Sinal prévio:** uma sombra aparece no topo 0,8 s antes de cada bloco cair,
+  para dar tempo de reagir.
+- **Área de queda:** só na faixa horizontal que o jogador consegue alcançar
+  andando (`homeX` ± 1,5 SW em 2P; tela inteira em 1P).
+- **2 jogadores:** a tela é dividida ao meio por uma linha pontilhada; cada um
+  tem a sua chuva. Se um jogador cruzar o meio, aparece o aviso "Volte para o
+  seu lado".
+- **Pontuação:** estrelas mais 1 ponto a cada 5 s sem ser atingido.
+- **Dificuldade:** a velocidade de queda e a frequência sobem ao longo da
+  rodada. O nível escolhido define o começo e o teto da curva.
+
+## 6. Identificação de jogadores
+
+- MediaPipe com `numPoses` igual ao número de jogadores. Medido na F0: procurar
+  2 pessoas refaz a busca completa a cada quadro e derrubou a detecção de 27
+  para 13 fps num notebook de entrada.
+- **1P:** `numPoses: 1`. O MediaPipe segue a pessoa que já está rastreando, o que
+  na prática ignora quem passa atrás.
+- **2P:** P1 é a pose na metade esquerda da imagem espelhada e P2 a da metade
+  direita. A atribuição segue a continuidade frame a frame (a pose mais próxima
+  da posição anterior de cada jogador), para não trocar quando alguém se mexe.
+- Uma terceira pessoa (professor passando) é ignorada: valem só as 2 poses mais
+  próximas das posições conhecidas.
+- Cores fixas: **P1 = laranja**, **P2 = azul-ciano** (bem distintas também para
+  daltonismo). Um contorno da cor do jogador aparece em volta dele na câmera.
+
+## 7. Estética retrô
+
+- **Camadas:** vídeo da câmera em resolução normal (espelhado) e, por cima, um
+  canvas do jogo em **baixa resolução interna (320×180)** escalado com
+  `image-rendering: pixelated`. A criança fica nítida e o jogo fica pixelado.
+- **Paleta própria** de 16 cores, definida em `src/theme/palette.ts`.
+- **Moldura opcional "CRT":** scanlines leves e cantos arredondados (desligável).
+- **Filtro retrô na câmera** (opcional, desligado por padrão): posterização ou
+  pixelização leve do vídeo.
+- **Fonte:** pixel font com licença OFL, como "Press Start 2P", só para títulos e
+  números. A fonte vai junto no repositório (self-hosted).
+- **Sprites:** desenhados em código ou em PNGs pequenos feitos para o projeto.
+  Nenhum asset de jogo existente.
+- **Som:** efeitos e música **sintetizados com Web Audio** (osciladores de onda
+  quadrada e triangular), sem arquivos de áudio de terceiros. Tem botão de mudo.
+
+## 8. Configurações (salvas em `localStorage`)
+
+| Chave | Opções | Padrão |
+|---|---|---|
+| `difficulty` | fácil / médio / difícil | fácil |
+| `roundSeconds` | 45 / 60 / 90 | 60 |
+| `twoPlayerMode` | cooperativo / competitivo | cooperativo |
+| `volume` | 0–100 | 70 |
+| `voice` | ligada / desligada | ligada |
+| `cameraId` | lista de câmeras disponíveis | padrão do sistema |
+| `mirror` | sim / não | sim |
+| `crtFrame` | sim / não | sim |
+| `retroCameraFilter` | sim / não | não |
+| `modelQuality` | leve / completo | leve |
+| `debugSkeleton` | sim / não (desenha os landmarks) | não |
+
+## 9. Arquitetura técnica
+
+- **Stack:** Vite + TypeScript, Canvas 2D, sem framework de UI. Não usar engine
+  de jogo no MVP; um game loop próprio com `requestAnimationFrame` basta.
+- **Pose:** `@mediapipe/tasks-vision` (PoseLandmarker), modo `VIDEO`, GPU
+  delegate com fallback para CPU. Os arquivos **wasm e `.task` do modelo ficam no
+  próprio repositório** (`public/mediapipe/`), sem CDN de terceiros. Isso
+  funciona offline depois do primeiro carregamento e reforça a privacidade.
+- **Suavização:** filtro One Euro nos landmarks, para reduzir tremedeira sem
+  atraso perceptível.
+- **Desacoplamento:** a detecção roda no ritmo que conseguir (alvo de 30 fps); o
+  jogo renderiza a 60 fps interpolando a última pose.
+- **Estrutura sugerida:**
+  ```
+  src/
+    main.ts
+    core/        loop, input (pose → jogadores), state machine de telas, audio, voice
+    pose/        PoseLandmarker wrapper, one-euro filter, player tracking, calibration
+    games/
+      bubbles/
+      dodge/
+      Game.ts    interface comum (init, update(dt, players), render, result)
+    ui/          telas: start, players, calibration, select, result, settings
+    theme/       palette, fonts, sprites
+    settings.ts  load/save localStorage
+  public/mediapipe/
+  docs/PRD.md
+  ```
+- **Adicionar um minijogo** = criar uma pasta em `games/` implementando a
+  interface `Game`. Isso prepara o pulo, o agachamento e a estátua do futuro.
+- **Desempenho:** precisa rodar a 30 fps de detecção em um notebook comum de
+  ~5 anos atrás com o modelo `lite` e a câmera em 640×480.
+- **Erros tratados com tela amigável:** câmera negada, câmera em uso por outro
+  app, sem câmera, WebGL indisponível e navegador não suportado.
+
+## 10. Distribuição e código aberto
+
+- Hospedagem estática no **GitHub Pages** (HTTPS, exigido para a câmera), com
+  deploy por GitHub Actions a cada push na `main`.
+- Licença do código: **MIT**. Licenças de terceiros (MediaPipe: Apache 2.0;
+  fonte: OFL) listadas em `THIRD_PARTY_LICENSES.md`.
+- README com: como jogar, requisitos (espaço, luz, distância), como rodar
+  localmente (`npm i && npm run dev`) e como criar um minijogo novo.
+
+## 11. Fases de entrega (para o Claude Code)
+
+| Fase | Entrega | Critério de pronto |
+|---|---|---|
+| **F0** | Projeto Vite+TS, câmera espelhada, PoseLandmarker com esqueleto de debug | esqueleto acompanha o corpo a ≥ 25 fps |
+| **F1** | Tracking de 1 e 2 jogadores, filtro One Euro, calibração com diagnósticos | 2 pessoas calibram, e um terceiro passando não rouba o lugar |
+| **F2** | Máquina de telas, configurações no localStorage, seleção por gesto | fluxo completo navegável com placeholders |
+| **F3** | Minijogo Bolhas (1P e 2P) | criança de 5 anos consegue pontuar no fácil |
+| **F4** | Minijogo Desvia! (1P e 2P) | sombra prévia visível e colisão justa |
+| **F5** | Estética retrô, sons sintetizados, voz, resultado com estrelas | jogável sem ler nada |
+| **F6** | Tratamento de erros, README, licenças, deploy no GitHub Pages | link público funcionando em HTTPS |
+
+## 12. Testes com crianças (checklist)
+
+- [ ] Criança de 5 anos entende o que fazer só pela voz e pela animação?
+- [ ] Criança de 10 anos acha o fácil chato? (o médio e o difícil resolvem?)
+- [ ] Funciona com 2 crianças de alturas diferentes lado a lado?
+- [ ] Funciona em sala com luz de janela lateral?
+- [ ] Funciona no projetor da escola (resolução e latência)?
+- [ ] Notebook comum mantém fluidez durante 10 partidas seguidas?

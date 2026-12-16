@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MultiMove</title>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+
+    <section id="start" class="overlay">
+      <h1>MULTI<span>MOVE</span></h1>
+      <p class="tag">F0 · teste de câmera e detecção de corpo</p>
+      <button id="start-btn" type="button">Ligar câmera</button>
+      <p class="privacy">A câmera é usada só neste computador. Nenhuma imagem é enviada.</p>
+    </section>
+
+    <section id="message" class="overlay" hidden>
+      <p id="message-text"></p>
+      <button id="retry-btn" type="button" hidden>Tentar de novo</button>
+    </section>
+
+    <aside id="hud" hidden>
+      <div><b>câmera</b> <span id="hud-res">–</span> · <span id="hud-cam">–</span> fps</div>
+      <div><b>detecção</b> <span id="hud-det">–</span> fps · <span id="hud-ms">–</span> ms</div>
+      <div><b>tela</b> <span id="hud-fps">–</span> fps</div>
+      <div><b>pessoas</b> <span id="hud-people">0</span> de <span id="hud-max">–</span></div>
+      <div><b>suaviz.</b> <span id="hud-smooth">–</span></div>
+      <div><b>modelo</b> <span id="hud-model">–</span> · <span id="hud-delegate">–</span></div>
+      <div class="keys">[1]/[2] pessoas · [M] modelo · [S] suavização<br />[E] esqueleto · [V] vídeo</div>
+    </aside>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

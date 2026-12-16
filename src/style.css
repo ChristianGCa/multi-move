@@ -1,0 +1,141 @@
+/* Estilo provisório da F0. A identidade retrô completa (pixel font, CRT) entra na F5. */
+:root {
+  --ink: #1a1226;
+  --night: #2b1f3d;
+  --paper: #f5ead2;
+  --sun: #ffd23f;
+  --orange: #ff8a1f;
+  --cyan: #2fd6e8;
+  --fog: #bdb4c9;
+  --mono: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+/* O vídeo só alimenta o canvas; fica invisível mas ativo. */
+.source-video {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 0 10vw;
+  background: var(--ink);
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(48px, 10vw, 128px);
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  color: var(--orange);
+  text-shadow: 6px 6px 0 var(--night);
+}
+
+h1 span {
+  color: var(--cyan);
+}
+
+.tag {
+  margin: 0;
+  font-size: 20px;
+  color: var(--sun);
+}
+
+.privacy {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 14px;
+  color: var(--fog);
+}
+
+#message-text {
+  max-width: 36ch;
+  font-size: 28px;
+  line-height: 1.35;
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  padding: 18px 32px;
+  border: 0;
+  border-radius: 0;
+  background: var(--sun);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 6px 6px 0 var(--orange);
+}
+
+button:active {
+  transform: translate(6px, 6px);
+  box-shadow: none;
+}
+
+button:focus-visible {
+  outline: 4px solid var(--cyan);
+  outline-offset: 4px;
+}
+
+#hud {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  background: rgb(26 18 38 / 0.82);
+  border-left: 4px solid var(--sun);
+}
+
+#hud[hidden] {
+  display: none;
+}
+
+#hud b {
+  display: inline-block;
+  width: 9ch;
+  color: var(--fog);
+  font-weight: 400;
+}
+
+#hud .keys {
+  margin-top: 6px;
+  color: var(--sun);
+}

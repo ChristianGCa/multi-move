@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# gerado por scripts/setup-mediapipe.mjs (npm install)
+public/mediapipe/
