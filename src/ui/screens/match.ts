@@ -36,7 +36,7 @@ export class MatchScreen implements Screen {
       return;
     }
     const s = this.app.settings;
-    this.game = games[id].create({ players: this.app.players, frame: this.app.frameSize, settings: s, voice: this.app.voice, sfx: this.app.sfx });
+    this.game = games[id].create({ players: this.app.players, frame: this.app.frameSize, visible: () => this.app.view.visibleFrame(this.app.canvas.width, this.app.canvas.height), settings: s, voice: this.app.voice, sfx: this.app.sfx });
     this.elapsed = 0;
     this.duration = s.roundSeconds * 1000;
     this.paused = false;

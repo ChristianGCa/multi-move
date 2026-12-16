@@ -1,7 +1,7 @@
 # MultiMove — Especificação do Produto (PRD)
 
 > Documento-fonte para gerar o jogo com Claude Code.
-> Versão 0.2 — 2026-12-16 (tamanhos das Bolhas revistos no primeiro teste com câmera)
+> Versão 0.3 — 2026-12-16 (Bolhas revistas no teste com câmera; tempos de aviso do Desvia!)
 
 ## 1. Visão
 
@@ -143,8 +143,11 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
   | Bloco/pedra | se acertar: piscar, som de "bonk", −2 pontos (mínimo 0) e 1 s de invencibilidade |
   | Estrela | +1 ponto |
   | Estrela grande (rara) | +5 pontos |
-- **Sinal prévio:** uma sombra aparece no topo 0,8 s antes de cada bloco cair,
-  para dar tempo de reagir.
+- **Sinal prévio:** uma sombra aparece no topo antes de cada bloco cair, para dar
+  tempo de reagir: 1,2 s no fácil, 1,0 s no médio e 0,8 s no difícil (nunca menos).
+  Ela cresce e pisca mais rápido perto da queda, com uma setinha para baixo.
+- **Colisão justa:** só 70% do bloco desenhado conta na colisão; para as estrelas,
+  a cabeça ganha a folga do tamanho da estrela e as mãos usam a hitbox de 0,2 SW.
 - **Área de queda:** só na faixa horizontal que o jogador consegue alcançar
   andando (`homeX` ± 1,5 SW em 2P; tela inteira em 1P).
 - **2 jogadores:** a tela é dividida ao meio por uma linha pontilhada; cada um

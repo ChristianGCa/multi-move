@@ -14,7 +14,7 @@ npm run dev     # abre em http://localhost:5173
 
 A câmera só funciona em `localhost` ou em endereços `https`.
 
-## Estado atual: F3 (minijogo Bolhas)
+## Estado atual: F4 (minijogos Bolhas e Desvia!)
 
 Fluxo completo: **Início → Jogadores → Calibração → Escolha do jogo → Contagem 3-2-1 → Partida →
 Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta à escolha).
@@ -28,12 +28,25 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
   desenhadas) vale 5 e precisa das duas mãos ao mesmo tempo. Em 2 jogadores, cada um estoura só
   as bolhas da sua cor, no seu lado. Bolha que escapa não tira ponto. Som 8-bit sintetizado,
   partículas e "+N" em cada acerto. A dificuldade muda quantidade, velocidade e tamanho.
-- **Desvia!** ainda é um jogo de teste (levantar os dois braços dá 1 ponto); o de verdade vem na F4.
+- **Desvia!:** blocos de pedra caem do céu e a criança anda para os lados para desviar. Antes de
+  cada bloco, uma sombra pisca no topo onde ele vai cair (1,2 s no fácil). Bloco na cabeça: "bonk",
+  −2 pontos (nunca abaixo de zero) e 1 s piscando sem levar outro. Estrela vale 1, estrela grande
+  vale 5 (com a cabeça ou as mãos), e cada 5 s sem ser atingido vale +1. Em 2 jogadores a tela
+  é dividida por uma linha pontilhada, cada um com a sua chuva; quem invade o lado do outro
+  ouve "volte para o seu lado". A queda acelera ao longo da rodada.
 - **Resultado:** pontos subindo, de 1 a 3 estrelas, time somado (cooperativo) ou vencedor
   (competitivo).
 - **Configurações** (engrenagem no início ou no menu de jogos), salvas no navegador: dificuldade,
   duração, modo de 2 jogadores, câmera ou personagens 3D (Pocotó, Totó, Miau, Robô, Bip, Penosa,
   Ursão), espelho, moldura de TV, câmera pixelada, volume, voz, câmera, modelo e painel técnico.
 - **Teclas do adulto:** `Espaço`/`P` pausa a partida, `Esc` volta, `1`/`2` escolhem nos menus.
+
+## Criar um minijogo novo
+
+1. Crie uma pasta em `src/games/` com uma classe que implementa `Game` (`src/games/Game.ts`):
+   `update(dt, now)`, `render(ctx, view, now)` e `scores`.
+2. Registre em `src/games/index.ts` (nome, frase de explicação falada, ícone e estrelas).
+3. Use `src/games/common/` para as mãos (`Hands`, com colisão contínua) e os efeitos de acerto
+   (`Effects`). Meça tudo em `shoulderWidth` do jogador (`playerUnit`), nunca em pixels fixos.
 
 Licença: MIT.

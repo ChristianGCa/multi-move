@@ -1,6 +1,7 @@
 import type { Sfx } from '../core/audio';
 import type { Viewport } from '../core/viewport';
 import type { Voice } from '../core/voice';
+import type { Box } from '../pose/calibration';
 import type { Player } from '../pose/tracking';
 import type { Settings } from '../settings';
 import type { IconName } from '../ui/icons';
@@ -13,6 +14,8 @@ export interface GameEnv {
   players: Player[];
   /** Tamanho do frame da câmera: as coordenadas dos corpos estão nesses pixels. */
   frame: { w: number; h: number };
+  /** Parte do frame que aparece na tela agora (o resto fica cortado pelas bordas). */
+  visible(): Box;
   settings: Readonly<Settings>;
   voice: Voice;
   sfx: Sfx;

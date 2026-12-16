@@ -1,6 +1,6 @@
 import type { GameId, GameInfo } from './Game';
 import { BubblesGame } from './bubbles/BubblesGame';
-import { PlaceholderGame } from './placeholder';
+import { DodgeGame } from './dodge/DodgeGame';
 
 /** Estrelas por pontos por minuto. */
 const perMinute = (score: number, seconds: number, two: number, three: number): 1 | 2 | 3 => {
@@ -24,8 +24,9 @@ export const games: Record<GameId, GameInfo> = {
     name: 'Desvia!',
     intro: 'Desvie dos blocos e pegue as estrelas!',
     icon: 'dodge',
-    create: (env) => new PlaceholderGame(env, 'Desvia!'),
-    stars: (score, seconds) => perMinute(score, seconds, 4, 8),
+    create: (env) => new DodgeGame(env),
+    // Estrelas (~30 por minuto caindo) + 1 ponto a cada 5 s sem ser atingido.
+    stars: (score, seconds) => perMinute(score, seconds, 8, 16),
   },
 };
 

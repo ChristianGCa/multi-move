@@ -61,4 +61,26 @@ export class Sfx {
   boing(): void {
     this.tone(300, 520, 120, 'triangle', 0.22);
   }
+
+  /** Bloco acertou a cabeça: "bonk" grave, engraçado (não assustador). */
+  bonk(): void {
+    this.tone(260, 70, 180, 'square', 0.28);
+    this.tone(520, 180, 90, 'triangle', 0.2, 20);
+  }
+
+  /** Estrela pega. */
+  star(): void {
+    this.tone(1319, 1319, 60, 'square', 0.16);
+    this.tone(1760, 1760, 90, 'square', 0.16, 55);
+  }
+
+  /** Bônus por ficar um tempo sem ser atingido. */
+  bonus(): void {
+    this.tone(660, 990, 90, 'triangle', 0.18);
+  }
+
+  /** Aviso curtinho quando a sombra de um bloco aparece. */
+  warn(): void {
+    this.tone(880, 820, 45, 'triangle', 0.08);
+  }
 }

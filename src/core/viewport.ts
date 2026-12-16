@@ -32,6 +32,15 @@ export class Viewport {
     return { x: this.x + fx * s, y: this.y + fy * s };
   }
 
+  /** Parte do frame que aparece na tela (em pixels do frame): o "cover" corta as bordas. */
+  visibleFrame(screenW: number, screenH: number): { x: number; y: number; w: number; h: number } {
+    const s = this.scale || 1;
+    const videoH = this.h / s;
+    const x = Math.max(0, -this.x / s);
+    const y = Math.max(0, -this.y / s);
+    return { x, y, w: Math.min(this.videoW, screenW / s), h: Math.min(videoH, screenH / s) };
+  }
+
   drawVideo(ctx: CanvasRenderingContext2D, video: HTMLVideoElement): void {
     ctx.save();
     if (this.mirror) {
