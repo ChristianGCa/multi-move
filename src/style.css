@@ -1,13 +1,30 @@
-/* Estilo provisório da F0. A identidade retrô completa (pixel font, CRT) entra na F5. */
+/*
+ * MultiMove: visual de fliperama. Blocos sólidos, sombras duras deslocadas,
+ * paleta própria (src/theme/palette.ts). A pixel font self-hosted entra na F5.
+ */
 :root {
   --ink: #1a1226;
   --night: #2b1f3d;
+  --dusk: #4a3a63;
+  --stone: #7d7391;
+  --fog: #bdb4c9;
   --paper: #f5ead2;
   --sun: #ffd23f;
   --orange: #ff8a1f;
+  --ember: #d8461b;
   --cyan: #2fd6e8;
-  --fog: #bdb4c9;
+  --leaf: #5bc24a;
   --mono: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+
+  /* Escala de tipo */
+  --t-s: 14px;
+  --t-m: 18px;
+  --t-l: 24px;
+  --t-xl: 36px;
+  --t-xxl: 56px;
+
+  /* Sombra dura: o "volume" dos botões de fliperama */
+  --hard: 6px;
 }
 
 * {
@@ -22,14 +39,23 @@ body {
   background: var(--ink);
   color: var(--paper);
   font-family: var(--mono);
+  font-size: var(--t-m);
 }
 
-#stage {
+/* ---------- Camadas ---------- */
+
+#stage,
+#overlay {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
   display: block;
+}
+
+#overlay {
+  z-index: 2;
+  pointer-events: none;
 }
 
 /* O vídeo só alimenta o canvas; fica invisível mas ativo. */
@@ -41,9 +67,495 @@ body {
   pointer-events: none;
 }
 
-.overlay {
+.screen {
   position: fixed;
   inset: 0;
+  z-index: 1;
+}
+
+.screen[hidden],
+#hud[hidden],
+#crt[hidden] {
+  display: none;
+}
+
+.icon {
+  display: block;
+  flex: none;
+}
+
+/* ---------- Botões ---------- */
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 4px solid var(--cyan);
+  outline-offset: 4px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 32px;
+  border: 0;
+  border-radius: 0;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: var(--t-l);
+  font-weight: 700;
+  box-shadow: var(--hard) var(--hard) 0 var(--orange);
+}
+
+.btn:active {
+  transform: translate(var(--hard), var(--hard));
+  box-shadow: none;
+}
+
+.btn-play {
+  padding: 22px 48px 22px 36px;
+  font-size: var(--t-xl);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.btn-square {
+  padding: 14px;
+  background: var(--fog);
+  box-shadow: var(--hard) var(--hard) 0 var(--dusk);
+}
+
+.btn-small {
+  padding: 10px 20px;
+  font-size: var(--t-m);
+}
+
+.link {
+  border: 0;
+  background: none;
+  color: var(--fog);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 8px;
+}
+
+/* ---------- Início ---------- */
+
+.start {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: 8vh 9vw 6vh;
+}
+
+.start-main {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(56px, 11vw, 150px);
+  line-height: 0.88;
+  letter-spacing: 0.03em;
+  color: var(--orange);
+  text-shadow: 8px 8px 0 var(--ink);
+}
+
+h1 span {
+  display: block;
+  color: var(--cyan);
+  margin-left: 0.6em;
+}
+
+.tag {
+  margin: 0 0 8px;
+  font-size: var(--t-l);
+  color: var(--sun);
+  text-shadow: 3px 3px 0 var(--ink);
+}
+
+.corner {
+  position: absolute;
+  top: 5vh;
+  right: 5vw;
+}
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  max-width: 62ch;
+  font-size: var(--t-s);
+  color: var(--fog);
+}
+
+.notes li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px 8px 8px;
+  background: rgb(26 18 38 / 0.8);
+  width: fit-content;
+}
+
+/* ---------- Menus com gesto (jogadores, escolha do jogo) ---------- */
+
+.menu {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  padding: 5vh 5vw 4vh;
+  gap: 2vh;
+}
+
+.prompt {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: var(--t-xxl);
+  text-shadow: 4px 4px 0 var(--ink);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* Vão no meio: em 2P, cada criança alcança o cartão do seu lado. */
+  gap: 14vw;
+  align-items: center;
+  padding: 0 1vw;
+}
+
+.tile {
+  --dwell: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: min(52vh, 460px);
+  padding: 20px;
+  border: 6px solid var(--paper);
+  /* O cartão enche de baixo para cima enquanto a mão fica em cima (PRD §4.4). */
+  background: linear-gradient(to top, rgb(255 210 63 / 0.7) calc(var(--dwell) * 100%), rgb(26 18 38 / 0.72) 0);
+  box-shadow: var(--hard) var(--hard) 0 var(--ink);
+}
+
+.tile:hover,
+.tile:focus-visible,
+.tile.gesture-hover {
+  border-color: var(--sun);
+}
+
+.tile-num {
+  font-size: 96px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sun);
+  text-shadow: 5px 5px 0 var(--ink);
+}
+
+.tile-label,
+.tile-name {
+  font-size: var(--t-xl);
+  font-weight: 700;
+  text-shadow: 3px 3px 0 var(--ink);
+}
+
+.card-anim {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 3 / 2;
+  image-rendering: pixelated;
+  border: 4px solid var(--ink);
+}
+
+.hint {
+  margin: 0;
+  color: var(--fog);
+  font-size: var(--t-m);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.adult-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adult-bar button {
+  border: 0;
+  padding: 8px 14px;
+  background: rgb(26 18 38 / 0.85);
+  color: var(--fog);
+  font-size: var(--t-s);
+}
+
+.adult-bar button:hover {
+  color: var(--paper);
+}
+
+/* ---------- Resultado ---------- */
+
+.result {
+  display: grid;
+  grid-template-columns: minmax(180px, 22vw) 1fr minmax(180px, 22vw);
+  align-items: center;
+  gap: 3vw;
+  padding: 6vh 4vw;
+}
+
+.result-board {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 32px;
+  background: rgb(26 18 38 / 0.86);
+  border-top: 8px solid var(--sun);
+}
+
+.result-game {
+  margin: 0;
+  font-size: var(--t-l);
+  color: var(--fog);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.score-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'label num'
+    'stars num';
+  align-items: center;
+  gap: 4px 24px;
+  padding-left: 16px;
+  border-left: 8px solid var(--player);
+}
+
+.score-label {
+  grid-area: label;
+  font-size: var(--t-l);
+}
+
+.score-row.winner .score-label {
+  color: var(--sun);
+}
+
+.score-num {
+  grid-area: num;
+  font-size: clamp(64px, 12vh, 120px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--player);
+  text-shadow: 6px 6px 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.stars {
+  grid-area: stars;
+  display: flex;
+  gap: 6px;
+}
+
+/* Cada estrela "chega" depois da contagem: mostra o resultado em etapas. */
+.stars .icon {
+  animation: star-in 300ms steps(4) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars .icon {
+    animation: none;
+  }
+}
+
+@keyframes star-in {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.side-btn {
+  --dwell: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: min(46vh, 380px);
+  padding: 16px;
+  border: 0;
+  background: linear-gradient(to top, var(--orange) calc(var(--dwell) * 100%), var(--sun) 0);
+  color: var(--ink);
+  font-size: var(--t-l);
+  font-weight: 700;
+  text-align: center;
+  box-shadow: var(--hard) var(--hard) 0 var(--ink);
+}
+
+.side-btn.left {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.side-btn.right {
+  grid-column: 3;
+  grid-row: 1;
+  background: linear-gradient(to top, var(--orange) calc(var(--dwell) * 100%), var(--cyan) 0);
+}
+
+.side-btn.gesture-hover,
+.side-btn:hover {
+  outline: 6px solid var(--paper);
+}
+
+/* ---------- Configurações (adulto) ---------- */
+
+.settings {
+  background: rgb(26 18 38 / 0.6);
+}
+
+.settings-panel {
+  position: absolute;
+  inset: 4vh auto 4vh 6vw;
+  width: min(940px, 88vw);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--night);
+  border-left: 8px solid var(--sun);
+  box-shadow: 10px 10px 0 var(--ink);
+}
+
+.settings-panel header {
+  padding: 22px 28px 10px;
+}
+
+.settings-panel h2 {
+  margin: 0;
+  font-size: var(--t-xl);
+  color: var(--sun);
+}
+
+.settings-panel header p {
+  margin: 6px 0 0;
+  color: var(--fog);
+  font-size: var(--t-s);
+}
+
+#settings-form {
+  overflow-y: auto;
+  padding: 8px 28px 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 8px 32px;
+  align-content: start;
+  scrollbar-color: var(--dusk) var(--night);
+}
+
+fieldset {
+  margin: 0;
+  padding: 10px 0 6px;
+  border: 0;
+  border-top: 2px solid var(--dusk);
+}
+
+legend {
+  padding: 0 10px 0 0;
+  color: var(--orange);
+  font-weight: 700;
+  font-size: var(--t-m);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.field-label {
+  font-size: var(--t-s);
+  color: var(--paper);
+}
+
+.field small {
+  color: var(--fog);
+  font-size: 12px;
+}
+
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.seg button {
+  border: 2px solid var(--dusk);
+  margin-right: -2px;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--fog);
+  font-size: var(--t-s);
+}
+
+.seg button[aria-checked='true'] {
+  position: relative;
+  border-color: var(--sun);
+  background: var(--sun);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+select {
+  font: inherit;
+  font-size: var(--t-s);
+  padding: 8px 10px;
+  max-width: 100%;
+  background: var(--ink);
+  color: var(--paper);
+  border: 2px solid var(--dusk);
+  border-radius: 0;
+}
+
+.range {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.range input {
+  flex: 1;
+  accent-color: var(--sun);
+}
+
+.settings-panel footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 28px 22px;
+  border-top: 2px solid var(--dusk);
+}
+
+/* ---------- Mensagens (carregando / erros) ---------- */
+
+.message {
+  z-index: 3;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -53,36 +565,6 @@ body {
   background: var(--ink);
 }
 
-.overlay[hidden] {
-  display: none;
-}
-
-h1 {
-  margin: 0;
-  font-size: clamp(48px, 10vw, 128px);
-  line-height: 0.9;
-  letter-spacing: 0.04em;
-  color: var(--orange);
-  text-shadow: 6px 6px 0 var(--night);
-}
-
-h1 span {
-  color: var(--cyan);
-}
-
-.tag {
-  margin: 0;
-  font-size: 20px;
-  color: var(--sun);
-}
-
-.privacy {
-  margin: 0;
-  max-width: 40ch;
-  font-size: 14px;
-  color: var(--fog);
-}
-
 #message-text {
   max-width: 36ch;
   font-size: 28px;
@@ -90,42 +572,34 @@ h1 span {
   margin: 0;
 }
 
-button {
-  font: inherit;
-  font-size: 24px;
-  font-weight: 700;
-  padding: 18px 32px;
-  border: 0;
-  border-radius: 0;
-  background: var(--sun);
-  color: var(--ink);
-  cursor: pointer;
-  box-shadow: 6px 6px 0 var(--orange);
+/* ---------- Moldura de TV antiga (opcional) ---------- */
+
+#crt {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: 28px;
+  /* Cantos arredondados (tudo fora vira preto) + sombra nas bordas + linhas de varredura. */
+  box-shadow:
+    0 0 0 100vmax var(--ink),
+    inset 0 0 14vh rgb(0 0 0 / 0.55);
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 3px);
 }
 
-button:active {
-  transform: translate(6px, 6px);
-  box-shadow: none;
-}
-
-button:focus-visible {
-  outline: 4px solid var(--cyan);
-  outline-offset: 4px;
-}
+/* ---------- Painel técnico (depuração) ---------- */
 
 #hud {
   position: fixed;
-  top: 12px;
-  left: 12px;
+  z-index: 5;
+  bottom: 12px;
+  right: 12px;
   padding: 10px 14px;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.6;
-  background: rgb(26 18 38 / 0.82);
+  background: rgb(26 18 38 / 0.85);
   border-left: 4px solid var(--sun);
-}
-
-#hud[hidden] {
-  display: none;
+  pointer-events: none;
 }
 
 #hud b {
@@ -133,9 +607,4 @@ button:focus-visible {
   width: 9ch;
   color: var(--fog);
   font-weight: 400;
-}
-
-#hud .keys {
-  margin-top: 6px;
-  color: var(--sun);
 }

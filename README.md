@@ -14,10 +14,22 @@ npm run dev     # abre em http://localhost:5173
 
 A câmera só funciona em `localhost` ou em endereços `https`.
 
-## Estado atual: F0 (teste de detecção)
+## Estado atual: F2 (telas, configurações e gesto)
 
-- Câmera espelhada em tela cheia, com esqueleto de até 2 pessoas (laranja e ciano).
-- Painel com fps da câmera, da detecção e da tela.
-- Teclas: `M` troca o modelo (leve/completo), `E` liga/desliga o esqueleto, `V` liga/desliga o vídeo.
+Fluxo completo: **Início → Jogadores → Calibração → Escolha do jogo → Contagem 3-2-1 → Partida →
+Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta à escolha).
+
+- **Gesto:** as mãos viram cursores na cor do jogador. Ficar 1,5 s com a mão sobre um cartão ou
+  botão escolhe (o cartão enche de baixo para cima). Mouse e teclado também funcionam.
+- **Partida:** barra de tempo e placar na cor de cada jogador. Se alguém sai do quadro por mais
+  de 2 s, pausa sozinha e pede "Volte para o seu lugar!".
+- **Minijogos provisórios:** Bolhas e Desvia! ainda são um jogo de teste (levantar os dois braços
+  dá 1 ponto). Os de verdade vêm nas fases F3 e F4.
+- **Resultado:** pontos subindo, de 1 a 3 estrelas, time somado (cooperativo) ou vencedor
+  (competitivo).
+- **Configurações** (engrenagem no início ou no menu de jogos), salvas no navegador: dificuldade,
+  duração, modo de 2 jogadores, câmera ou personagens 3D (Pocotó, Totó, Miau, Robô, Bip, Penosa,
+  Ursão), espelho, moldura de TV, câmera pixelada, volume, voz, câmera, modelo e painel técnico.
+- **Teclas do adulto:** `Espaço`/`P` pausa a partida, `Esc` volta, `1`/`2` escolhem nos menus.
 
 Licença: MIT.

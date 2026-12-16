@@ -1,4 +1,4 @@
-import type { Pose } from './PoseDetector';
+import type { Body } from './body';
 
 /**
  * Filtro One Euro (Casiez et al., 2012): suaviza muito quando o ponto está
@@ -36,27 +36,30 @@ class OneEuroFilter {
   }
 }
 
-// Valores para coordenadas normalizadas (0–1). Ajustáveis após testes com crianças.
+// Valores para coordenadas normalizadas pela largura do frame. Ajustáveis após testes com crianças.
 const MIN_CUTOFF = 1.2; // Hz: menor = mais liso parado
 const BETA = 8; // maior = responde mais rápido em movimento
 
-/**
- * Suaviza cada pose pelo índice. A troca de índice entre duas pessoas
- * será resolvida pelo tracking de jogadores na F1.
- */
-export class PoseSmoother {
-  private filters: { x: OneEuroFilter; y: OneEuroFilter }[][] = [];
+/** Suaviza o corpo de UM jogador. Cada jogador tem o seu, então a troca de índices do MediaPipe não mistura pessoas. */
+export class BodySmoother {
+  private filters: { x: OneEuroFilter; y: OneEuroFilter; z: OneEuroFilter }[] = [];
 
-  apply(poses: Pose[], nowMs: number): Pose[] {
+  /** `unit` normaliza as coordenadas (largura do frame) para os parâmetros valerem em qualquer resolução. */
+  apply(body: Body, nowMs: number, unit: number): Body {
     const t = nowMs / 1000;
-    if (poses.length < this.filters.length) this.filters.length = poses.length;
-    return poses.map((pose, p) => {
-      this.filters[p] ??= [];
-      const set = this.filters[p];
-      return pose.map((lm, i) => {
-        set[i] ??= { x: new OneEuroFilter(MIN_CUTOFF, BETA), y: new OneEuroFilter(MIN_CUTOFF, BETA) };
-        return { ...lm, x: set[i].x.filter(lm.x, t), y: set[i].y.filter(lm.y, t) };
+    return body.map((p, i) => {
+      const f = (this.filters[i] ??= {
+        x: new OneEuroFilter(MIN_CUTOFF, BETA),
+        y: new OneEuroFilter(MIN_CUTOFF, BETA),
+        // A profundidade estimada treme bem mais: filtro mais forte.
+        z: new OneEuroFilter(MIN_CUTOFF * 0.5, BETA * 0.5),
       });
+      return {
+        ...p,
+        x: f.x.filter(p.x / unit, t) * unit,
+        y: f.y.filter(p.y / unit, t) * unit,
+        z: f.z.filter(p.z / unit, t) * unit,
+      };
     });
   }
 

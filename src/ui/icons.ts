@@ -1,0 +1,294 @@
+import { palette } from '../theme/palette';
+
+/** Ícones desenhados em código, para as instruções não dependerem de leitura. */
+export type IconName =
+  | 'armsUp'
+  | 'stepBack'
+  | 'light'
+  | 'distance'
+  | 'sides'
+  | 'return'
+  | 'play'
+  | 'gear'
+  | 'onePlayer'
+  | 'twoPlayers'
+  | 'bubbles'
+  | 'dodge'
+  | 'replay'
+  | 'swap'
+  | 'space'
+  | 'lock'
+  | 'pause'
+  | 'star'
+  | 'back'
+  | 'hand';
+
+type Ctx = CanvasRenderingContext2D;
+
+/** Bonequinho de palito com altura h, a partir do topo da cabeça. */
+function figure(ctx: Ctx, x: number, top: number, h: number, arms: 'up' | 'down'): void {
+  const r = h * 0.12;
+  const neck = top + 2 * r;
+  const shoulder = neck + h * 0.06;
+  const hip = top + h * 0.62;
+  ctx.beginPath();
+  ctx.arc(x, top + r, r, 0, Math.PI * 2);
+  ctx.moveTo(x, neck);
+  ctx.lineTo(x, hip);
+  ctx.lineTo(x - h * 0.16, top + h);
+  ctx.moveTo(x, hip);
+  ctx.lineTo(x + h * 0.16, top + h);
+  if (arms === 'up') {
+    ctx.moveTo(x - h * 0.28, top);
+    ctx.lineTo(x, shoulder);
+    ctx.lineTo(x + h * 0.28, top);
+  } else {
+    ctx.moveTo(x - h * 0.2, hip);
+    ctx.lineTo(x, shoulder);
+    ctx.lineTo(x + h * 0.2, hip);
+  }
+  ctx.stroke();
+}
+
+function arrow(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, head: number, bothEnds = false): void {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const tip = (x: number, y: number, ang: number) => {
+    ctx.moveTo(x - head * Math.cos(ang - 0.6), y - head * Math.sin(ang - 0.6));
+    ctx.lineTo(x, y);
+    ctx.lineTo(x - head * Math.cos(ang + 0.6), y - head * Math.sin(ang + 0.6));
+  };
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  tip(x2, y2, a);
+  if (bothEnds) tip(x1, y1, a + Math.PI);
+  ctx.stroke();
+}
+
+/** Desenha o ícone centrado em (cx, cy), cabendo num quadrado de lado `size`. */
+export function drawIcon(ctx: Ctx, name: IconName, cx: number, cy: number, size: number, color: string = palette.paper): void {
+  const s = size;
+  const l = cx - s / 2;
+  const t = cy - s / 2;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = Math.max(2, s * 0.06);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  switch (name) {
+    case 'armsUp':
+      figure(ctx, cx, t + s * 0.14, s * 0.8, 'up');
+      ctx.beginPath();
+      for (const d of [-1, 1]) {
+        ctx.moveTo(cx + d * s * 0.36, t + s * 0.08);
+        ctx.lineTo(cx + d * s * 0.44, t + s * 0.02);
+        ctx.moveTo(cx + d * s * 0.38, t + s * 0.2);
+        ctx.lineTo(cx + d * s * 0.48, t + s * 0.18);
+      }
+      ctx.stroke();
+      break;
+
+    case 'stepBack':
+      ctx.globalAlpha = 0.4;
+      figure(ctx, l + s * 0.22, t + s * 0.04, s * 0.92, 'down');
+      ctx.globalAlpha = 1;
+      figure(ctx, l + s * 0.82, t + s * 0.42, s * 0.5, 'down');
+      arrow(ctx, l + s * 0.42, cy, l + s * 0.66, cy, s * 0.1);
+      break;
+
+    case 'light': {
+      const by = t + s * 0.4;
+      const r = s * 0.22;
+      ctx.beginPath();
+      ctx.arc(cx, by, r, Math.PI * 0.8, Math.PI * 2.2);
+      ctx.lineTo(cx + r * 0.5, t + s * 0.72);
+      ctx.lineTo(cx - r * 0.5, t + s * 0.72);
+      ctx.closePath();
+      ctx.moveTo(cx - r * 0.45, t + s * 0.82);
+      ctx.lineTo(cx + r * 0.45, t + s * 0.82);
+      ctx.moveTo(cx - r * 0.3, t + s * 0.92);
+      ctx.lineTo(cx + r * 0.3, t + s * 0.92);
+      for (let i = 0; i < 5; i++) {
+        const a = Math.PI * (1.0 + i * 0.25);
+        ctx.moveTo(cx + Math.cos(a) * r * 1.45, by + Math.sin(a) * r * 1.45);
+        ctx.lineTo(cx + Math.cos(a) * r * 1.95, by + Math.sin(a) * r * 1.95);
+      }
+      ctx.stroke();
+      break;
+    }
+
+    case 'distance': {
+      // Câmera à esquerda, criança à direita, cota de "2 m" entre as duas.
+      ctx.strokeRect(l + s * 0.02, t + s * 0.3, s * 0.2, s * 0.15);
+      ctx.beginPath();
+      ctx.arc(l + s * 0.12, t + s * 0.375, s * 0.04, 0, Math.PI * 2);
+      ctx.moveTo(l + s * 0.12, t + s * 0.45);
+      ctx.lineTo(l + s * 0.12, t + s * 0.8);
+      ctx.stroke();
+      figure(ctx, l + s * 0.85, t + s * 0.1, s * 0.7, 'down');
+      arrow(ctx, l + s * 0.12, t + s * 0.93, l + s * 0.85, t + s * 0.93, s * 0.07, true);
+      ctx.font = `700 ${Math.round(s * 0.2)}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('2 m', l + s * 0.48, t + s * 0.82);
+      break;
+    }
+
+    case 'sides':
+      ctx.save();
+      ctx.setLineDash([s * 0.06, s * 0.06]);
+      ctx.beginPath();
+      ctx.moveTo(cx, t);
+      ctx.lineTo(cx, t + s);
+      ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = palette.orange;
+      figure(ctx, l + s * 0.24, t + s * 0.2, s * 0.7, 'up');
+      ctx.strokeStyle = palette.cyan;
+      figure(ctx, l + s * 0.76, t + s * 0.2, s * 0.7, 'up');
+      break;
+
+    case 'return':
+      arrow(ctx, l + s * 0.04, cy, l + s * 0.48, cy, s * 0.12);
+      figure(ctx, l + s * 0.76, t + s * 0.1, s * 0.8, 'down');
+      break;
+
+    case 'play':
+      ctx.beginPath();
+      ctx.moveTo(l + s * 0.28, t + s * 0.15);
+      ctx.lineTo(l + s * 0.85, cy);
+      ctx.lineTo(l + s * 0.28, t + s * 0.85);
+      ctx.closePath();
+      ctx.fill();
+      break;
+
+    case 'gear': {
+      const teeth = 8;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const a = (i / (teeth * 2)) * Math.PI * 2;
+        const r = i % 2 ? s * 0.36 : s * 0.46;
+        const a2 = a + Math.PI / (teeth * 2);
+        ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        ctx.lineTo(cx + Math.cos(a2) * r, cy + Math.sin(a2) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(cx, cy, s * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'onePlayer':
+      figure(ctx, cx, t + s * 0.08, s * 0.84, 'up');
+      break;
+
+    case 'twoPlayers':
+      ctx.strokeStyle = palette.orange;
+      figure(ctx, l + s * 0.27, t + s * 0.08, s * 0.84, 'up');
+      ctx.strokeStyle = palette.cyan;
+      figure(ctx, l + s * 0.73, t + s * 0.08, s * 0.84, 'up');
+      break;
+
+    case 'bubbles':
+      for (const [x, y, r] of [[0.32, 0.62, 0.22], [0.68, 0.4, 0.17], [0.42, 0.2, 0.1], [0.75, 0.78, 0.1]]) {
+        ctx.beginPath();
+        ctx.arc(l + s * x, t + s * y, s * r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(l + s * (x - r * 0.35), t + s * (y - r * 0.35), s * r * 0.3, Math.PI, Math.PI * 1.5);
+        ctx.stroke();
+      }
+      break;
+
+    case 'dodge':
+      ctx.fillRect(l + s * 0.12, t + s * 0.05, s * 0.22, s * 0.22);
+      ctx.fillRect(l + s * 0.62, t + s * 0.18, s * 0.22, s * 0.22);
+      figure(ctx, l + s * 0.42, t + s * 0.45, s * 0.52, 'down');
+      arrow(ctx, l + s * 0.62, t + s * 0.75, l + s * 0.92, t + s * 0.75, s * 0.08);
+      break;
+
+    case 'replay':
+      ctx.beginPath();
+      ctx.arc(cx, cy, s * 0.32, Math.PI * 0.3, Math.PI * 1.9);
+      ctx.stroke();
+      arrow(ctx, cx + s * 0.3, cy - s * 0.22, cx + s * 0.3, cy - s * 0.02, s * 0.14);
+      break;
+
+    case 'swap':
+      arrow(ctx, l + s * 0.12, t + s * 0.32, l + s * 0.88, t + s * 0.32, s * 0.12);
+      arrow(ctx, l + s * 0.88, t + s * 0.68, l + s * 0.12, t + s * 0.68, s * 0.12);
+      break;
+
+    case 'space':
+      // Criança no meio com setas para os lados: deixe espaço livre em volta.
+      figure(ctx, cx, t + s * 0.12, s * 0.76, 'up');
+      arrow(ctx, cx - s * 0.2, cy + s * 0.1, l + s * 0.02, cy + s * 0.1, s * 0.1);
+      arrow(ctx, cx + s * 0.2, cy + s * 0.1, l + s * 0.98, cy + s * 0.1, s * 0.1);
+      break;
+
+    case 'lock':
+      ctx.fillRect(l + s * 0.2, t + s * 0.45, s * 0.6, s * 0.45);
+      ctx.beginPath();
+      ctx.arc(cx, t + s * 0.42, s * 0.2, Math.PI, 0);
+      ctx.lineTo(cx + s * 0.2, t + s * 0.47);
+      ctx.moveTo(cx - s * 0.2, t + s * 0.47);
+      ctx.lineTo(cx - s * 0.2, t + s * 0.42);
+      ctx.stroke();
+      break;
+
+    case 'pause':
+      ctx.fillRect(l + s * 0.22, t + s * 0.15, s * 0.2, s * 0.7);
+      ctx.fillRect(l + s * 0.58, t + s * 0.15, s * 0.2, s * 0.7);
+      break;
+
+    case 'star': {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const r = i % 2 ? s * 0.2 : s * 0.48;
+        ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+
+    case 'back':
+      arrow(ctx, l + s * 0.85, cy, l + s * 0.15, cy, s * 0.22);
+      break;
+
+    case 'hand':
+      // Mão aberta: palma e cinco dedos.
+      ctx.beginPath();
+      ctx.arc(cx, t + s * 0.62, s * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = s * 0.1;
+      ctx.beginPath();
+      for (const [dx, len] of [[-0.18, 0.3], [-0.06, 0.38], [0.06, 0.38], [0.18, 0.3]]) {
+        ctx.moveTo(cx + s * dx, t + s * 0.55);
+        ctx.lineTo(cx + s * dx, t + s * (0.55 - len));
+      }
+      ctx.moveTo(cx - s * 0.18, t + s * 0.68);
+      ctx.lineTo(cx - s * 0.38, t + s * 0.5);
+      ctx.stroke();
+      break;
+  }
+  ctx.restore();
+}
+
+/** Ícone num <canvas> próprio, para usar dentro de botões e textos do HTML. */
+export function iconElement(name: IconName, cssSize: number, color: string = palette.paper): HTMLCanvasElement {
+  const dpr = window.devicePixelRatio || 1;
+  const c = document.createElement('canvas');
+  c.width = c.height = Math.round(cssSize * dpr);
+  c.style.width = c.style.height = `${cssSize}px`;
+  c.className = 'icon';
+  c.setAttribute('aria-hidden', 'true');
+  drawIcon(c.getContext('2d')!, name, c.width / 2, c.height / 2, c.width * 0.9, color);
+  return c;
+}

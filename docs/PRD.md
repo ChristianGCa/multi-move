@@ -40,10 +40,11 @@ Incluído:
 - Minijogo **Desvia!**
 - Tela de resultado.
 - Configurações salvas no `localStorage`.
+- **Modo personagens** (seção 7.1): no lugar da imagem da câmera, um cenário
+  pixelado com um personagem seguindo o corpo de cada criança.
 
 Fora do MVP (próximas versões): pular, agachar, estátua/imitar pose, modo
-aventura (sequência de minijogos), avatar no lugar da câmera, outros idiomas,
-celular/tablet.
+aventura (sequência de minijogos), outros idiomas, celular/tablet.
 
 ## 4. Fluxo de telas
 
@@ -183,6 +184,30 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 - **Som:** efeitos e música **sintetizados com Web Audio** (osciladores de onda
   quadrada e triangular), sem arquivos de áudio de terceiros. Tem botão de mudo.
 
+### 7.1 Modo personagens
+
+- Liga-se nas configurações (`view`). A criança **não aparece**: a tela mostra um
+  cenário retrô (céu noturno, lua, morros, grama) e um personagem **3D** por
+  jogador que copia os movimentos dela.
+- Útil quando a escola ou a família prefere não exibir a imagem das crianças
+  (no projetor, por exemplo) e quando a sala tem muita bagunça no fundo.
+- Personagens 3D com **Three.js** (WebGL), montados em código com formas simples
+  (esferas, cilindros, cones, caixas), sem modelos de terceiros. Sombreamento
+  "toon" em 3 tons e renderização na camada de baixa resolução (seção 7): ficam
+  com cara de jogo 3D antigo, pixelado.
+- O personagem segue os landmarks: a cabeça vira para onde a criança olha e
+  inclina junto; o tronco gira com a profundidade dos ombros; braços e mãos
+  seguem os dela. Pernas aparecem quando estão visíveis; senão viram perninhas
+  curtas.
+- Olhos piscam sozinhos; com os braços para cima o personagem comemora (olhos
+  "^^" e uma reação própria: dentões, língua, bico abrindo, luzes).
+- Personagens: **Pocotó** (cavalo), **Totó** (cachorro), **Miau** (gato),
+  **Robô**, **Bip** (robô ciclope de antenas), **Penosa** (galinha) e **Ursão**
+  (urso). Os animais vestem camiseta na cor do jogador; os robôs têm luzes e
+  painéis nessa cor.
+- Sem WebGL, volta para a imagem da câmera.
+- Os minijogos funcionam igual nos dois modos: só muda o que é desenhado embaixo.
+
 ## 8. Configurações (salvas em `localStorage`)
 
 | Chave | Opções | Padrão |
@@ -194,6 +219,8 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 | `voice` | ligada / desligada | ligada |
 | `cameraId` | lista de câmeras disponíveis | padrão do sistema |
 | `mirror` | sim / não | sim |
+| `view` | câmera / personagens | câmera |
+| `characters` | personagem de cada jogador (Pocotó, Totó, Miau, Robô, Bip, Penosa, Ursão) | Totó, Penosa |
 | `crtFrame` | sim / não | sim |
 | `retroCameraFilter` | sim / não | não |
 | `modelQuality` | leve / completo | leve |
@@ -201,7 +228,8 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 
 ## 9. Arquitetura técnica
 
-- **Stack:** Vite + TypeScript, Canvas 2D, sem framework de UI. Não usar engine
+- **Stack:** Vite + TypeScript, Canvas 2D, sem framework de UI. Three.js só
+  para os personagens 3D (seção 7.1). Não usar engine
   de jogo no MVP; um game loop próprio com `requestAnimationFrame` basta.
 - **Pose:** `@mediapipe/tasks-vision` (PoseLandmarker), modo `VIDEO`, GPU
   delegate com fallback para CPU. Os arquivos **wasm e `.task` do modelo ficam no
@@ -222,6 +250,8 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
       dodge/
       Game.ts    interface comum (init, update(dt, players), render, result)
     ui/          telas: start, players, calibration, select, result, settings
+    avatar/      modo personagens: rig (pose → personagem), cenário, camada pixelada
+    avatar3d/    personagens 3D (Three.js): boneco articulado e os personagens
     theme/       palette, fonts, sprites
     settings.ts  load/save localStorage
   public/mediapipe/
@@ -239,7 +269,7 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 - Hospedagem estática no **GitHub Pages** (HTTPS, exigido para a câmera), com
   deploy por GitHub Actions a cada push na `main`.
 - Licença do código: **MIT**. Licenças de terceiros (MediaPipe: Apache 2.0;
-  fonte: OFL) listadas em `THIRD_PARTY_LICENSES.md`.
+  Three.js: MIT; fonte: OFL) listadas em `THIRD_PARTY_LICENSES.md`.
 - README com: como jogar, requisitos (espaço, luz, distância), como rodar
   localmente (`npm i && npm run dev`) e como criar um minijogo novo.
 

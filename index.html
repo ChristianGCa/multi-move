@@ -6,28 +6,109 @@
     <title>MultiMove</title>
   </head>
   <body>
+    <!-- Fundo: câmera, personagens ou cenário; partida, contagem e calibração desenham aqui. -->
     <canvas id="stage"></canvas>
 
-    <section id="start" class="overlay">
-      <h1>MULTI<span>MOVE</span></h1>
-      <p class="tag">F0 · teste de câmera e detecção de corpo</p>
-      <button id="start-btn" type="button">Ligar câmera</button>
-      <p class="privacy">A câmera é usada só neste computador. Nenhuma imagem é enviada.</p>
+    <section id="screen-start" class="screen start">
+      <div class="start-main">
+        <h1>MULTI<span>MOVE</span></h1>
+        <p class="tag">Mexa o corpo inteiro na frente da câmera.</p>
+        <button id="start-play" class="btn btn-play" type="button" autofocus>
+          <i data-icon="play" data-size="44" data-color="#1a1226"></i>Jogar
+        </button>
+      </div>
+      <button id="start-settings" class="btn btn-square corner" type="button" aria-label="Configurações">
+        <i data-icon="gear" data-size="40" data-color="#1a1226"></i>
+      </button>
+      <ul class="notes">
+        <li><i data-icon="lock" data-size="36" data-color="#bdb4c9"></i>A câmera é usada só neste computador. Nenhuma imagem é enviada.</li>
+        <li><i data-icon="space" data-size="36" data-color="#bdb4c9"></i>Deixe espaço livre em volta de quem vai jogar.</li>
+      </ul>
     </section>
 
-    <section id="message" class="overlay" hidden>
-      <p id="message-text"></p>
-      <button id="retry-btn" type="button" hidden>Tentar de novo</button>
+    <section id="screen-players" class="screen menu">
+      <h2 class="prompt"><i data-icon="hand" data-size="48" data-color="#ffd23f"></i>Quantos vão jogar?</h2>
+      <div class="tiles">
+        <button class="tile" type="button" data-gesture data-players="1">
+          <i data-icon="onePlayer" data-size="150" data-color="#ff8a1f"></i>
+          <span class="tile-num">1</span>
+          <span class="tile-label">jogador</span>
+        </button>
+        <button class="tile" type="button" data-gesture data-players="2">
+          <i data-icon="twoPlayers" data-size="150"></i>
+          <span class="tile-num">2</span>
+          <span class="tile-label">jogadores</span>
+        </button>
+      </div>
+      <p class="hint">Coloque a mão em cima e espere encher, ou clique.</p>
+      <nav class="adult-bar">
+        <button type="button" data-action="back">← Início</button>
+      </nav>
     </section>
+
+    <section id="screen-select" class="screen menu">
+      <h2 class="prompt"><i data-icon="hand" data-size="48" data-color="#ffd23f"></i>Escolha um jogo!</h2>
+      <div class="tiles">
+        <button class="tile game-card" type="button" data-gesture data-game="bubbles">
+          <canvas class="card-anim" data-anim="bubbles"></canvas>
+          <span class="tile-name">Bolhas</span>
+        </button>
+        <button class="tile game-card" type="button" data-gesture data-game="dodge">
+          <canvas class="card-anim" data-anim="dodge"></canvas>
+          <span class="tile-name">Desvia!</span>
+        </button>
+      </div>
+      <nav class="adult-bar">
+        <button type="button" data-action="players">← Jogadores</button>
+        <button type="button" data-action="recalibrate">Calibrar de novo</button>
+        <button type="button" data-action="settings">Configurações</button>
+      </nav>
+    </section>
+
+    <section id="screen-result" class="screen result">
+      <div class="result-board" id="result-board"></div>
+      <button class="side-btn left" type="button" data-gesture data-action="again">
+        <i data-icon="replay" data-size="96" data-color="#1a1226"></i>
+        <span>Jogar de novo</span>
+      </button>
+      <button class="side-btn right" type="button" data-gesture data-action="switch">
+        <i data-icon="swap" data-size="96" data-color="#1a1226"></i>
+        <span>Trocar jogo</span>
+      </button>
+    </section>
+
+    <section id="screen-settings" class="screen settings">
+      <div class="settings-panel">
+        <header>
+          <h2>Configurações</h2>
+          <p>Para o adulto. Tudo fica salvo neste navegador.</p>
+        </header>
+        <form id="settings-form" onsubmit="return false"></form>
+        <footer>
+          <button type="button" class="btn btn-small" data-action="back">← Voltar</button>
+          <button type="button" class="link" data-action="reset">Restaurar o padrão</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Cursores das mãos: por cima dos menus. -->
+    <canvas id="overlay"></canvas>
+
+    <section id="message" class="screen message" hidden>
+      <p id="message-text"></p>
+      <button id="retry-btn" class="btn" type="button" hidden>Tentar de novo</button>
+    </section>
+
+    <div id="crt" hidden></div>
 
     <aside id="hud" hidden>
-      <div><b>câmera</b> <span id="hud-res">–</span> · <span id="hud-cam">–</span> fps</div>
+      <div><b>câmera</b> <span id="hud-res">–</span></div>
       <div><b>detecção</b> <span id="hud-det">–</span> fps · <span id="hud-ms">–</span> ms</div>
-      <div><b>tela</b> <span id="hud-fps">–</span> fps</div>
-      <div><b>pessoas</b> <span id="hud-people">0</span> de <span id="hud-max">–</span></div>
-      <div><b>suaviz.</b> <span id="hud-smooth">–</span></div>
-      <div><b>modelo</b> <span id="hud-model">–</span> · <span id="hud-delegate">–</span></div>
-      <div class="keys">[1]/[2] pessoas · [M] modelo · [S] suavização<br />[E] esqueleto · [V] vídeo</div>
+      <div><b>desenho</b> <span id="hud-fps">–</span> fps</div>
+      <div><b>jogadores</b> <span id="hud-players">–</span></div>
+      <div><b>detector</b> <span id="hud-poses">–</span></div>
+      <div><b>luz</b> <span id="hud-light">–</span> / 255</div>
+      <div><b>modelo</b> <span id="hud-model">–</span></div>
     </aside>
 
     <script type="module" src="/src/main.ts"></script>

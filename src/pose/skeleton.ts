@@ -1,12 +1,13 @@
 import type { Viewport } from '../core/viewport';
-import { POSE_CONNECTIONS, type Pose } from './PoseDetector';
+import type { Body } from './body';
+import { POSE_CONNECTIONS } from './PoseDetector';
 
 const MIN_VISIBILITY = 0.5;
 
-/** Desenha o esqueleto de depuração de uma pose. */
-export function drawSkeleton(ctx: CanvasRenderingContext2D, view: Viewport, pose: Pose, color: string): void {
-  const pts = pose.map((lm) => view.toScreen(lm.x, lm.y));
-  const visible = pose.map((lm) => (lm.visibility ?? 1) >= MIN_VISIBILITY);
+/** Desenha o esqueleto de depuração de um corpo. */
+export function drawSkeleton(ctx: CanvasRenderingContext2D, view: Viewport, body: Body, color: string): void {
+  const pts = body.map((p) => view.frameToScreen(p.x, p.y));
+  const visible = body.map((p) => p.v >= MIN_VISIBILITY);
   const unit = Math.max(4, view.w / 160);
 
   ctx.save();
