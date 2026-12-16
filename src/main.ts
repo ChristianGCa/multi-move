@@ -11,7 +11,7 @@ import { SelectScreen } from './ui/screens/select';
 import { SettingsScreen } from './ui/screens/settings';
 import { StartScreen } from './ui/screens/start';
 
-// F2: máquina de telas (PRD §4), configurações salvas e seleção por gesto.
+// F3: minijogo Bolhas. F2: máquina de telas (PRD §4), configurações salvas e seleção por gesto.
 // Início → Jogadores → Calibração → Escolha → Contagem → Partida → Resultado.
 
 hydrateIcons(document);

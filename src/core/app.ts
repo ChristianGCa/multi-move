@@ -1,5 +1,6 @@
 import { PixelLayer } from '../avatar/pixelLayer';
-import { buildRig, mapRig } from '../avatar/rig';
+import { mapRig } from '../avatar/rig';
+import { RigStabilizer } from '../avatar/stabilizer';
 import { Scene } from '../avatar/scene';
 import type { Avatar3DRenderer, AvatarEntry } from '../avatar3d/renderer';
 import type { GameId } from '../games/Game';
@@ -10,6 +11,7 @@ import { PlayerTracker, type TrackStats } from '../pose/tracking';
 import { saveSettings, type Settings } from '../settings';
 import { palette, playerColors } from '../theme/palette';
 import { GesturePointer } from '../ui/gesture';
+import { Sfx } from './audio';
 import { CameraError, openCamera } from './camera';
 import { LuminanceMeter } from './luminance';
 import type { Screen, ScreenId } from './screen';
@@ -43,6 +45,7 @@ export class App {
   readonly video = document.createElement('video');
   readonly view = new Viewport();
   readonly voice = new Voice();
+  readonly sfx = new Sfx();
   readonly luminance = new LuminanceMeter();
   readonly pointer = new GesturePointer();
   readonly session: Session = { game: null, scores: [] };
@@ -59,6 +62,8 @@ export class App {
   private readonly pixel = new PixelLayer();
   private readonly scene = new Scene();
   private avatars: Avatar3DRenderer | null | 'loading' | undefined;
+  /** Um por jogador: segura o personagem firme quando a câmera capta mal. */
+  private readonly stabilizers = [new RigStabilizer(), new RigStabilizer()];
   private readonly retroCanvas = document.createElement('canvas');
   private loadingModel = false;
   private lastVideoTime = -1;
@@ -78,6 +83,8 @@ export class App {
     this.applySettings();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('keydown', (e) => this.onKey(e));
+    // O navegador só libera o áudio depois de um clique ou tecla.
+    for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => this.sfx.unlock(), { capture: true });
     $('retry-btn').addEventListener('click', () => this.retry?.());
     this.resize();
   }
@@ -122,6 +129,7 @@ export class App {
     const s = this.settings;
     this.voice.enabled = s.voice;
     this.voice.volume = s.volume / 100;
+    this.sfx.volume = s.volume / 100;
     if (!s.voice) this.voice.cancel();
     this.view.mirror = s.mirror;
     this.crtEl.hidden = !s.crtFrame;
@@ -324,7 +332,7 @@ export class App {
       const k = this.pixel.frameScale(this.view);
       for (const p of this.players) {
         if (!p.body) continue;
-        const rig = buildRig(p.body, p.unit || this.video.videoWidth * 0.12);
+        const rig = this.stabilizers[p.index].update(p.body, p.unit || this.video.videoWidth * 0.12, now);
         if (!rig) continue;
         entries.push({
           slot: p.index,

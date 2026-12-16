@@ -14,7 +14,7 @@ npm run dev     # abre em http://localhost:5173
 
 A câmera só funciona em `localhost` ou em endereços `https`.
 
-## Estado atual: F2 (telas, configurações e gesto)
+## Estado atual: F3 (minijogo Bolhas)
 
 Fluxo completo: **Início → Jogadores → Calibração → Escolha do jogo → Contagem 3-2-1 → Partida →
 Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta à escolha).
@@ -23,8 +23,12 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
   botão escolhe (o cartão enche de baixo para cima). Mouse e teclado também funcionam.
 - **Partida:** barra de tempo e placar na cor de cada jogador. Se alguém sai do quadro por mais
   de 2 s, pausa sozinha e pede "Volte para o seu lugar!".
-- **Minijogos provisórios:** Bolhas e Desvia! ainda são um jogo de teste (levantar os dois braços
-  dá 1 ponto). Os de verdade vêm nas fases F3 e F4.
+- **Bolhas:** bolhas sobem dentro do alcance de cada jogador (medido na calibração) e estouram
+  com as mãos. Normal vale 1, dourada (brilha e é mais rápida) vale 3, gigante (com duas mãozinhas
+  desenhadas) vale 5 e precisa das duas mãos ao mesmo tempo. Em 2 jogadores, cada um estoura só
+  as bolhas da sua cor, no seu lado. Bolha que escapa não tira ponto. Som 8-bit sintetizado,
+  partículas e "+N" em cada acerto. A dificuldade muda quantidade, velocidade e tamanho.
+- **Desvia!** ainda é um jogo de teste (levantar os dois braços dá 1 ponto); o de verdade vem na F4.
 - **Resultado:** pontos subindo, de 1 a 3 estrelas, time somado (cooperativo) ou vencedor
   (competitivo).
 - **Configurações** (engrenagem no início ou no menu de jogos), salvas no navegador: dificuldade,

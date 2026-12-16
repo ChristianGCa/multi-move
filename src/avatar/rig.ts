@@ -33,6 +33,9 @@ export interface Rig {
   armsUp: boolean;
 }
 
+/** Grossura máxima do corpo, em raios de cabeça (numa criança, ombros ≈ 3,3 raios de cabeça). */
+export const BODY_PER_HEAD = 3.3;
+
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 const mid = (a: Vec3, b: Vec3): Vec3 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
 const add = (a: Vec3, x: number, y: number, z = 0): Vec3 => ({ x: a.x + x, y: a.y + y, z: a.z + z });

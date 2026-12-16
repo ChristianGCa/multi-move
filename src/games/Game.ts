@@ -1,3 +1,4 @@
+import type { Sfx } from '../core/audio';
 import type { Viewport } from '../core/viewport';
 import type { Voice } from '../core/voice';
 import type { Player } from '../pose/tracking';
@@ -14,6 +15,7 @@ export interface GameEnv {
   frame: { w: number; h: number };
   settings: Readonly<Settings>;
   voice: Voice;
+  sfx: Sfx;
 }
 
 /**

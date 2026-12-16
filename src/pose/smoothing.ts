@@ -40,30 +40,98 @@ class OneEuroFilter {
 const MIN_CUTOFF = 1.2; // Hz: menor = mais liso parado
 const BETA = 8; // maior = responde mais rápido em movimento
 
-/** Suaviza o corpo de UM jogador. Cada jogador tem o seu, então a troca de índices do MediaPipe não mistura pessoas. */
-export class BodySmoother {
-  private filters: { x: OneEuroFilter; y: OneEuroFilter; z: OneEuroFilter }[] = [];
+/**
+ * Velocidade acima da qual um ponto "teleportou" (erro do detector), em
+ * larguras de ombro por segundo. Uma mão de criança balançando rápido fica
+ * bem abaixo disso.
+ */
+const JUMP_SW_PER_S = 25;
+/** Quantos quadros seguidos um salto é ignorado; depois disso a pessoa se mexeu mesmo. */
+const MAX_REJECTED = 3;
+/**
+ * Pontos com pouca confiança andam só uma fração do caminho a cada quadro
+ * (o detector chuta posições quando não vê bem). Confiança ≥ FULL_TRUST anda tudo.
+ */
+const LOW_TRUST = 0.15;
+const FULL_TRUST = 0.6;
+const MIN_STEP = 0.15;
+/** Suavização da visibilidade, para ela não ficar piscando em volta dos limites. */
+const VISIBILITY_TAU_MS = 90;
 
-  /** `unit` normaliza as coordenadas (largura do frame) para os parâmetros valerem em qualquer resolução. */
-  apply(body: Body, nowMs: number, unit: number): Body {
+interface PointState {
+  x: OneEuroFilter;
+  y: OneEuroFilter;
+  z: OneEuroFilter;
+  /** Última entrada aceita (antes do One Euro). */
+  ix: number;
+  iy: number;
+  iz: number;
+  v: number;
+  rejected: number;
+}
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+/**
+ * Suaviza o corpo de UM jogador. Cada jogador tem o seu, então a troca de
+ * índices do MediaPipe não mistura pessoas. Além do One Euro:
+ * - ignora saltos impossíveis de um quadro (pontos que teleportam);
+ * - pontos com pouca confiança se mexem devagar em vez de pular;
+ * - a visibilidade sai suavizada.
+ */
+export class BodySmoother {
+  private points: PointState[] = [];
+  private lastMs = 0;
+
+  /**
+   * `unit` normaliza as coordenadas (largura do frame) para os parâmetros valerem em
+   * qualquer resolução. `shoulderWidth` (0 = desconhecida) liga o filtro de saltos.
+   */
+  apply(body: Body, nowMs: number, unit: number, shoulderWidth = 0): Body {
     const t = nowMs / 1000;
+    const dtMs = this.points.length ? Math.max(1, nowMs - this.lastMs) : 0;
+    this.lastMs = nowMs;
+    const maxJump = shoulderWidth > 0 ? (JUMP_SW_PER_S * shoulderWidth * Math.max(dtMs, 33)) / 1000 : Infinity;
+    const visAlpha = 1 - Math.exp(-dtMs / VISIBILITY_TAU_MS);
+
     return body.map((p, i) => {
-      const f = (this.filters[i] ??= {
-        x: new OneEuroFilter(MIN_CUTOFF, BETA),
-        y: new OneEuroFilter(MIN_CUTOFF, BETA),
-        // A profundidade estimada treme bem mais: filtro mais forte.
-        z: new OneEuroFilter(MIN_CUTOFF * 0.5, BETA * 0.5),
-      });
+      let s = this.points[i];
+      if (!s) {
+        s = this.points[i] = {
+          x: new OneEuroFilter(MIN_CUTOFF, BETA),
+          y: new OneEuroFilter(MIN_CUTOFF, BETA),
+          // A profundidade estimada treme bem mais: filtro mais forte.
+          z: new OneEuroFilter(MIN_CUTOFF * 0.5, BETA * 0.5),
+          ix: p.x,
+          iy: p.y,
+          iz: p.z,
+          v: p.v,
+          rejected: 0,
+        };
+      } else {
+        s.v += visAlpha * (p.v - s.v);
+        const jump = Math.hypot(p.x - s.ix, p.y - s.iy);
+        if (jump > maxJump && s.rejected < MAX_REJECTED) {
+          // Teleporte: segura a última posição boa por alguns quadros.
+          s.rejected++;
+        } else {
+          s.rejected = 0;
+          const step = Math.max(MIN_STEP, clamp01((p.v - LOW_TRUST) / (FULL_TRUST - LOW_TRUST)));
+          s.ix += step * (p.x - s.ix);
+          s.iy += step * (p.y - s.iy);
+          s.iz += step * (p.z - s.iz);
+        }
+      }
       return {
-        ...p,
-        x: f.x.filter(p.x / unit, t) * unit,
-        y: f.y.filter(p.y / unit, t) * unit,
-        z: f.z.filter(p.z / unit, t) * unit,
+        x: s.x.filter(s.ix / unit, t) * unit,
+        y: s.y.filter(s.iy / unit, t) * unit,
+        z: s.z.filter(s.iz / unit, t) * unit,
+        v: s.v,
       };
     });
   }
 
   reset(): void {
-    this.filters = [];
+    this.points = [];
   }
 }

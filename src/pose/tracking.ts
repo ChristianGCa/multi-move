@@ -104,7 +104,7 @@ export class PlayerTracker {
         return;
       }
       if (player.lostMs(now) > RESET_SMOOTHING_MS) player.smoother.reset();
-      const body = this.smoothing ? player.smoother.apply(bodies[b], now, this.frameW) : bodies[b];
+      const body = this.smoothing ? player.smoother.apply(bodies[b], now, this.frameW, player.unit) : bodies[b];
       player.body = body;
       player.lastSeen = now;
       player.status = 'ok';

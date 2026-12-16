@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Rig, Vec3 } from '../avatar/rig';
+import { BODY_PER_HEAD, type Rig, type Vec3 } from '../avatar/rig';
 import { palette } from '../theme/palette';
 
 // ---------- Materiais e geometrias compartilhados ----------
@@ -157,8 +157,6 @@ interface Leg {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-/** Grossura máxima do corpo, em raios de cabeça (numa criança, ombros ≈ 3,3 raios de cabeça). */
-const BODY_PER_HEAD = 3.3;
 const tmp = new THREE.Vector3();
 
 /** Pixels da camada (y para baixo, z para dentro) → mundo do Three.js (y para cima, z para fora). */
