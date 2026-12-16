@@ -65,8 +65,9 @@ const MAX_DEPTH = 1.2;
  * Monta o rig a partir do corpo detectado (pixels do frame). O que não está
  * visível ganha uma posição de repouso, para o personagem nunca "quebrar".
  * As profundidades saem relativas ao meio dos ombros.
+ * `headR0` (opcional) é o raio estável da cabeça (HeadTracker): sem ele, mede neste quadro.
  */
-export function buildRig(body: Body, unit: number): Rig | null {
+export function buildRig(body: Body, unit: number, headR0?: number): Rig | null {
   const u = unit;
   const nose = body[LM.nose];
   const shouldersOk = vis(body[LM.leftShoulder]) && vis(body[LM.rightShoulder]);
@@ -101,7 +102,7 @@ export function buildRig(body: Body, unit: number): Rig | null {
     : eyesOk
       ? dist3(body[LM.leftEye], body[LM.rightEye]) * HEAD_FROM_EYES
       : HEAD_R_DEFAULT * u;
-  const headR = Math.min(measured, HEAD_R_MAX * u);
+  const headR = headR0 ?? Math.min(measured, HEAD_R_MAX * u);
 
   let head: Vec3;
   if (earsOk) head = add(earMid, 0, -0.15 * headR);

@@ -15,6 +15,8 @@ import { StartScreen } from './ui/screens/start';
 // Início → Jogadores → Calibração → Escolha → Contagem → Partida → Resultado.
 
 hydrateIcons(document);
+// O canvas só usa a pixel font depois de carregada: pede logo no começo.
+void document.fonts.load("16px 'Press Start 2P'");
 const app = new App(loadSettings());
 app.register('start', new StartScreen(app));
 app.register('settings', new SettingsScreen(app));

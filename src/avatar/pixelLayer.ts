@@ -1,6 +1,3 @@
-import type { Viewport } from '../core/viewport';
-import type { Vec } from '../pose/body';
-
 /** Altura interna do canvas pixelado (PRD §7: 320×180 em 16:9). */
 export const PIXEL_HEIGHT = 180;
 
@@ -26,17 +23,6 @@ export class PixelLayer {
 
   get height(): number {
     return this.canvas.height;
-  }
-
-  /** Converte pixels do frame da câmera em pixels internos desta camada. */
-  fromFrame(view: Viewport, p: Vec): Vec {
-    const s = view.frameToScreen(p.x, p.y);
-    return { x: s.x * this.ratio, y: s.y * this.ratio };
-  }
-
-  /** Escala de comprimentos: frame → camada. */
-  frameScale(view: Viewport): number {
-    return view.scale * this.ratio;
   }
 
   /** Amplia para a tela, com pixels nítidos. */

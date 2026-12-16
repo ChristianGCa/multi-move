@@ -1,11 +1,33 @@
 import type { App } from '../../core/app';
 import type { Screen } from '../../core/screen';
 import { games } from '../../games';
+import { PIXEL_HEIGHT } from '../../avatar/pixelLayer';
+import { palette } from '../../theme/palette';
 import { byId, h } from '../dom';
 import { iconElement } from '../icons';
 
 /** Duração da contagem dos pontos subindo. */
 const COUNT_MS = 1200;
+/** Intervalo entre as estrelas aparecendo (igual ao atraso da animação no CSS). */
+const STAR_GAP_MS = 250;
+/** A música de menu volta depois da fanfarra. */
+const MUSIC_AFTER_MS = 3200;
+/** Confete: quantos pedaços na chuva inicial e por estrela ganha. */
+const CONFETTI = 90;
+const CONFETTI_PER_STAR = 25;
+const CONFETTI_COLORS = [palette.sun, palette.orange, palette.cyan, palette.pink, palette.leaf, palette.paper];
+
+interface Confetti {
+  /** Posição em fração da tela (0–1), para não depender do tamanho. */
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  spin: number;
+  phase: number;
+  color: string;
+  size: number;
+}
 
 interface Row {
   label: string;
@@ -19,15 +41,24 @@ interface Row {
 /**
  * Resultado (PRD §4.6): placar animado e de 1 a 3 estrelas. Em 2P, o padrão é
  * cooperativo (soma do time); o competitivo mostra quem venceu. Botões por
- * mouse ou gesto. Confete e sons entram na F5.
+ * mouse ou gesto. Fanfarra, pontos subindo com tiques, uma estrela de cada
+ * vez com "ding" e confete pixelado.
  */
 export class ResultScreen implements Screen {
   readonly el = byId('screen-result');
   readonly needsCamera = true;
   readonly gestures = true;
+  /** Fanfarra primeiro; a música de menu entra depois. */
+  readonly music = null;
   private readonly board = byId('result-board');
   private rows: Row[] = [];
   private started = 0;
+  private confetti: Confetti[] = [];
+  private lastShown = -1;
+  private lastTickAt = 0;
+  private dings = 0;
+  private maxStars = 0;
+  private musicOn = false;
 
   constructor(private readonly app: App) {
     const action = (name: string, fn: () => void) => this.el.querySelector(`[data-action="${name}"]`)!.addEventListener('click', fn);
@@ -95,11 +126,83 @@ export class ResultScreen implements Screen {
       }),
     );
     this.app.voice.say(speech);
+    // Para quem não lê: o que cada botão faz.
+    this.app.voice.say('Jogar de novo, ou trocar de jogo? Coloque as duas mãos em cima do botão.', { interrupt: false });
+    this.app.sfx.fanfare();
+    this.lastShown = -1;
+    this.dings = 0;
+    this.musicOn = false;
+    this.maxStars = Math.max(...this.rows.map((r) => r.stars));
+    this.confetti = [];
+    this.throwConfetti(CONFETTI, -0.3);
   }
 
-  update(_dt: number, now: number): void {
-    const t = Math.min(1, (now - this.started) / COUNT_MS);
+  /** Joga `n` pedaços de confete a partir do topo (`fromY` em fração da tela, negativo = acima). */
+  private throwConfetti(n: number, fromY: number): void {
+    const rand = (a: number, b: number) => a + Math.random() * (b - a);
+    for (let i = 0; i < n; i++) {
+      this.confetti.push({
+        x: rand(0, 1),
+        y: rand(fromY, 0),
+        vx: rand(-0.04, 0.04),
+        vy: rand(0.12, 0.28),
+        spin: rand(4, 10),
+        phase: rand(0, Math.PI * 2),
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        size: Math.random() < 0.3 ? 3 : 2,
+      });
+    }
+  }
+
+  update(dt: number, now: number): void {
+    const elapsed = now - this.started;
+    const t = Math.min(1, elapsed / COUNT_MS);
     for (const r of this.rows) r.num.textContent = String(Math.round(r.score * t));
+
+    // Tique enquanto os pontos sobem (no máximo um a cada 60 ms).
+    const shown = Math.round(Math.max(...this.rows.map((r) => r.score)) * t);
+    if (shown !== this.lastShown && now - this.lastTickAt > 60 && t < 1) {
+      this.app.sfx.countUp(t);
+      this.lastTickAt = now;
+    }
+    this.lastShown = shown;
+
+    // Uma estrela ganha de cada vez, com "ding" e mais confete.
+    const due = Math.floor((elapsed - COUNT_MS) / STAR_GAP_MS) + 1;
+    while (this.dings < Math.min(due, this.maxStars)) {
+      this.app.sfx.starDing(this.dings);
+      this.throwConfetti(CONFETTI_PER_STAR, -0.1);
+      this.dings++;
+    }
+
+    if (!this.musicOn && elapsed > MUSIC_AFTER_MS) {
+      this.musicOn = true;
+      this.app.music.play('menu');
+    }
+
+    const s = dt / 1000;
+    for (const c of this.confetti) {
+      c.x += (c.vx + Math.sin(now / 300 + c.phase) * 0.03) * s;
+      c.y += c.vy * s;
+    }
+    this.confetti = this.confetti.filter((c) => c.y < 1.05);
+  }
+
+  /** Confete em pixel art, girando (a largura "pisca" como um papel virando). */
+  render(ctx: CanvasRenderingContext2D, now: number): void {
+    const W = ctx.canvas.width;
+    const H = ctx.canvas.height;
+    const px = H / PIXEL_HEIGHT;
+    const snap = (v: number) => Math.round(v / px) * px;
+    ctx.save();
+    for (const c of this.confetti) {
+      const turn = Math.abs(Math.cos(now / 1000 * c.spin + c.phase));
+      const w = Math.max(1, Math.round(c.size * turn)) * px;
+      const h = c.size * px;
+      ctx.fillStyle = c.color;
+      ctx.fillRect(snap(c.x * W - w / 2), snap(c.y * H), w, h);
+    }
+    ctx.restore();
   }
 
   onKey(e: KeyboardEvent): boolean {

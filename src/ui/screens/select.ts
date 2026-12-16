@@ -9,6 +9,7 @@ export class SelectScreen implements Screen {
   readonly el = byId('screen-select');
   readonly needsCamera = true;
   readonly gestures = true;
+  readonly music = 'menu' as const;
   private readonly anims: HTMLCanvasElement[];
 
   constructor(private readonly app: App) {
@@ -28,7 +29,7 @@ export class SelectScreen implements Screen {
       queueMicrotask(() => this.app.go(this.app.players.length ? 'calibration' : 'players'));
       return;
     }
-    this.app.voice.say('Escolha um jogo! Coloque a mão em cima do desenho.', { key: 'select', cooldownMs: 10000 });
+    this.app.voice.say('Escolha um jogo! Coloque as duas mãos em cima do desenho.', { key: 'select', cooldownMs: 10000 });
   }
 
   private choose(id: GameId): void {

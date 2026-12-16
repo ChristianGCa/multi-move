@@ -4,8 +4,10 @@ import type { Player } from '../pose/tracking';
 import { palette } from '../theme/palette';
 import { drawIcon, type IconName } from './icons';
 
-/** Provisória: a pixel font self-hosted entra na F5. */
+/** Texto de apoio (banners para o adulto): monoespaçada, mais legível. */
 export const FONT = "ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace";
+/** Títulos e números (placar, contagem, "+N"): pixel font self-hosted (PRD §7). Só tem peso normal. */
+export const PIXEL_FONT = `'Press Start 2P', ${FONT}`;
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const lines: string[] = [];
@@ -61,9 +63,9 @@ export function drawPlayerTag(ctx: CanvasRenderingContext2D, view: Viewport, pla
   if (!body || !player.unit) return;
   const nose = body[LM.nose];
   const p = view.frameToScreen(nose.x, nose.y - player.unit * 1.1);
-  const fontPx = Math.max(14, Math.round(player.unit * view.scale * 0.32));
+  const fontPx = Math.max(12, Math.round(player.unit * view.scale * 0.24));
   ctx.save();
-  ctx.font = `700 ${fontPx}px ${FONT}`;
+  ctx.font = `${fontPx}px ${PIXEL_FONT}`;
   const w = ctx.measureText(player.label).width + fontPx * 0.8;
   const h = fontPx * 1.5;
   ctx.fillStyle = player.color;

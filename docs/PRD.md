@@ -1,7 +1,7 @@
 # MultiMove — Especificação do Produto (PRD)
 
 > Documento-fonte para gerar o jogo com Claude Code.
-> Versão 0.3 — 2026-12-16 (Bolhas revistas no teste com câmera; tempos de aviso do Desvia!)
+> Versão 0.5 — 2026-12-16 (F5: fonte, música, mudo e voz nos botões)
 
 ## 1. Visão
 
@@ -85,8 +85,13 @@ Início ──► Jogadores (1 ou 2) ──► Calibração ──► Escolha do
 
 ### 4.4 Escolha do minijogo
 - Dois cartões grandes com animação em loop: Bolhas e Desvia!
-- Selecionáveis com mouse/teclado **e** com gesto: manter a mão sobre o cartão
-  por 1,5 s (anel de progresso em volta da mão). Assim a criança escolhe sozinha.
+- Selecionáveis com mouse/teclado **e** com gesto: manter **as duas mãos** sobre
+  o cartão por 1,5 s (anel de progresso em volta das mãos). Assim a criança
+  escolhe sozinha, e um braço passando por cima não escolhe nada. Com uma mão só,
+  a voz pede "Coloque as duas mãos!".
+- Ao abrir cada tela, o gesto só vale depois de 1,5 s (tempo de ver e pensar).
+- Cartões médios (até ~300 px), centralizados e bem separados: cabem as duas
+  mãos, mas não ocupam a tela.
 
 ### 4.5 Partida
 - HUD mínimo: tempo (barra que esvazia, não só número) e placar de cada jogador
@@ -134,9 +139,10 @@ funcionar igual com criança perto ou longe da câmera.
 **Ideia:** blocos pixelados caem do céu; a criança vai para os lados para
 desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos.
 
-- **Hitbox do jogador:** retângulo da cabeça e dos ombros (do nariz até 0,8 SW
-  acima, com a largura dos ombros mais uma margem de 0,1 SW). Movimento
-  **contínuo**, sem faixas fixas.
+- **Hitbox do jogador:** um **círculo do tamanho da cabeça** (os ombros não contam).
+  O raio é medido pelo rosto (orelhas, olhos ou, na falta deles, os ombros) e
+  estabilizado: mediana de 1 s e mudanças menores que 7% ignoradas, então só muda
+  quando a criança chega perto ou se afasta. Movimento **contínuo**, sem faixas fixas.
 - **Objetos:**
   | Objeto | Efeito |
   |---|---|
@@ -145,6 +151,8 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
   | Estrela grande (rara) | +5 pontos |
 - **Sinal prévio:** uma sombra aparece no topo antes de cada bloco cair, para dar
   tempo de reagir: 1,2 s no fácil, 1,0 s no médio e 0,8 s no difícil (nunca menos).
+  Um bloco só cai se a criança conseguir sair de baixo de todos andando devagar
+  (1,2 SW/s) antes de cada um chegar na cabeça.
   Ela cresce e pisca mais rápido perto da queda, com uma setinha para baixo.
 - **Colisão justa:** só 70% do bloco desenhado conta na colisão; para as estrelas,
   a cabeça ganha a folga do tamanho da estrela e as mãos usam a hitbox de 0,2 SW.
@@ -169,6 +177,13 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
   da posição anterior de cada jogador), para não trocar quando alguém se mexe.
 - Uma terceira pessoa (professor passando) é ignorada: valem só as 2 poses mais
   próximas das posições conhecidas.
+- **Limite de movimento** (contra o personagem "teletransportar"): seguindo um
+  jogador, uma pose só é aceita a até 0,6 SW + 3,5 SW/s × o tempo sem pose. Se há
+  uma pose sendo rejeitada por estar longe (outra pessoa, ou o detector grudou
+  nela), esse limite não cresce; ela só é aceita se continuar por 1,5 s. Ombros
+  crescendo 1,7× de um quadro para o outro também são rejeitados. Enquanto isso,
+  o corpo fica parado no último lugar bom por até 1 s, e o detector recomeça a
+  busca para reencontrar o jogador.
 - Cores fixas: **P1 = laranja**, **P2 = azul-ciano** (bem distintas também para
   daltonismo). Um contorno da cor do jogador aparece em volta dele na câmera.
 
@@ -181,12 +196,20 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 - **Moldura opcional "CRT":** scanlines leves e cantos arredondados (desligável).
 - **Filtro retrô na câmera** (opcional, desligado por padrão): posterização ou
   pixelização leve do vídeo.
-- **Fonte:** pixel font com licença OFL, como "Press Start 2P", só para títulos e
-  números. A fonte vai junto no repositório (self-hosted).
+- **Fonte:** pixel font com licença OFL, "Press Start 2P", só para títulos e
+  números (`src/theme/fonts/`, self-hosted). O texto de apoio para o adulto fica
+  na monoespaçada do sistema, mais legível.
 - **Sprites:** desenhados em código ou em PNGs pequenos feitos para o projeto.
   Nenhum asset de jogo existente.
 - **Som:** efeitos e música **sintetizados com Web Audio** (osciladores de onda
-  quadrada e triangular), sem arquivos de áudio de terceiros. Tem botão de mudo.
+  quadrada e triangular), sem arquivos de áudio de terceiros. Tem botão de mudo
+  (canto da tela, tecla M, salvo nas configurações).
+  - Música: uma calma nos menus e uma animada na partida, que acelera nos últimos
+    10 s e para durante a pausa. No resultado, fanfarra e depois a de menu.
+  - Efeitos: gesto (mão chegou num botão, escolheu), contagem, jogador calibrado,
+    acertos e erros dos minijogos, tique de relógio nos últimos 5 s, apito no fim,
+    pontos subindo e cada estrela no resultado.
+  - Voz: ao passar a mão num botão, diz o nome dele; no resultado, explica os botões.
 
 ### 7.1 Modo personagens
 
@@ -197,8 +220,12 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
   (no projetor, por exemplo) e quando a sala tem muita bagunça no fundo.
 - Personagens 3D com **Three.js** (WebGL), montados em código com formas simples
   (esferas, cilindros, cones, caixas), sem modelos de terceiros. Sombreamento
-  "toon" em 3 tons e renderização na camada de baixa resolução (seção 7): ficam
-  com cara de jogo 3D antigo, pixelado.
+  "toon" em 3 tons, desenhados em **resolução normal** (com antisserrilhado) por
+  cima do cenário pixelado: no teste, os personagens pixelados ficaram sem
+  feições legíveis.
+- O tamanho do personagem (cabeça, grossura de braços, pernas e tronco) vem da
+  mesma medida estável da cabeça: cresce quando a criança chega perto, mas não
+  fica "pulsando" quando uma orelha some ou ela vira de lado.
 - O personagem segue os landmarks: a cabeça vira para onde a criança olha e
   inclina junto; o tronco gira com a profundidade dos ombros; braços e mãos
   seguem os dela. Pernas aparecem quando estão visíveis; senão viram perninhas
@@ -221,6 +248,7 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 | `twoPlayerMode` | cooperativo / competitivo | cooperativo |
 | `volume` | 0–100 | 70 |
 | `voice` | ligada / desligada | ligada |
+| `muted` | sim / não (botão de mudo: música, efeitos e voz) | não |
 | `cameraId` | lista de câmeras disponíveis | padrão do sistema |
 | `mirror` | sim / não | sim |
 | `view` | câmera / personagens | câmera |
@@ -229,6 +257,11 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 | `retroCameraFilter` | sim / não | não |
 | `modelQuality` | leve / completo | leve |
 | `debugSkeleton` | sim / não (desenha os landmarks) | não |
+| `debugPanel` | sim / não (painel técnico: fps, detector, jogadores) | não |
+| `debugHitboxes` | sim / não (áreas de colisão dos minijogos, em verde) | não |
+| `showBackground` | sim / não (imagem da câmera ou cenário) | sim |
+| `showCharacters` | sim / não (personagens 3D no modo personagens) | sim |
+| `showHandMarkers` | sim / não (círculos onde as mãos "pegam") | sim |
 
 ## 9. Arquitetura técnica
 

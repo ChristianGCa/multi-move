@@ -1,9 +1,36 @@
 import { bodyCenter, dist, shoulderWidth, type Body, type Vec } from './body';
 import type { Calibration } from './calibration';
+import { HeadTracker, type Head } from './head';
 import { BodySmoother } from './smoothing';
 
 /** Falhas curtas de detecção (1–2 frames) não fazem o jogador "sumir". */
 const PRESENT_GRACE_MS = 250;
+/**
+ * Por quanto tempo o corpo fica parado no último lugar bom quando a pose some
+ * ou é rejeitada (pulo impossível): o personagem congela em vez de sumir ou pular.
+ */
+const HOLD_BODY_MS = 1000;
+/**
+ * Limite de movimento ao seguir (em SW): uma pose só é aceita a até
+ * JUMP_BASE + MAX_SPEED × (tempo desde o último quadro bom). Uma criança
+ * correndo para o lado não passa de ~3 SW/s; pular 2 SW num quadro é erro do
+ * detector ou outra pessoa. Se a falha continuar, o limite cresce com o tempo
+ * e o movimento de verdade é aceito logo depois.
+ */
+const JUMP_BASE = 0.6;
+const MAX_SPEED = 3.5;
+/**
+ * Enquanto existe uma pose sendo rejeitada por estar longe (outra pessoa, ou o
+ * detector grudou nela), o limite NÃO cresce: o jogador espera a pose dele
+ * voltar. Se a pose longe continuar por mais que isso, aceita (pode ter se
+ * mexido de verdade).
+ */
+const REJECT_ACCEPT_MS = 1500;
+/** Ombros crescendo mais que isso de um quadro para o outro: alguém passou na frente. */
+const MAX_GROWTH = 1.7;
+/** Ao reencontrar: até essa distância (SW) de onde sumiu, mais REACQUIRE_SPEED por segundo sumido. */
+const REACQUIRE_BASE = 2;
+const REACQUIRE_SPEED = 3;
 /** Até quanto tempo sumido o jogador ainda é procurado perto de onde estava. */
 const CONTINUITY_MS = 1000;
 /** Depois disso, o filtro recomeça (evita o corpo "deslizar" da posição antiga). */
@@ -18,6 +45,10 @@ const REACQUIRE_COST = 10;
  */
 const SIZE_RATIO_MIN = 0.35;
 const SIZE_RATIO_MAX = 2.5;
+/** Sumido por mais que isso, o tamanho da cabeça é medido de novo (pode ser outra pessoa). */
+const RESET_HEAD_MS = 3000;
+/** Raio da cabeça ≈ isso × largura dos ombros, enquanto não calibrou. */
+const HEAD_PER_SHOULDER = 0.33;
 /** Duas poses com centros mais perto que isso (em SW) são a mesma pessoa detectada duas vezes. */
 const DUPLICATE_DIST = 0.5;
 /** Ao reencontrar em 2P, tolera passar um pouco do meio da tela (em SW). */
@@ -44,6 +75,18 @@ export class Player {
   calibration: Calibration | null = null;
   status: TrackStatus = 'sem pose';
   readonly smoother = new BodySmoother();
+  /** Cabeça com tamanho estável (só muda quando a pessoa chega perto ou se afasta). */
+  head: Head | null = null;
+  readonly headTracker = new HeadTracker();
+  /** Raio da cabeça na hora da calibração: liga o tamanho da cabeça à distância. */
+  private headRef = 0;
+  /** Tempo seguido em que só houve poses longe demais para este jogador (rejeitadas). */
+  rejectMs = 0;
+  /** Tempo sumido que conta para o limite de movimento: sem contar o tempo rejeitando. */
+  effectiveLostMs(now: number): number {
+    return Math.max(0, this.lostMs(now) - this.rejectMs);
+  }
+  private headRefFor: Calibration | null = null;
 
   constructor(
     readonly index: number,
@@ -57,6 +100,31 @@ export class Player {
   /** Unidade de escala (SW): a calibrada, ou a medida agora enquanto não calibrou. */
   get unit(): number {
     return this.calibration?.shoulderWidth || this.liveShoulderWidth;
+  }
+
+  /**
+   * Escala do corpo para desenhar (SW), acompanhando a distância: a largura dos
+   * ombros calibrada × quanto a cabeça cresceu ou diminuiu desde a calibração.
+   * Não "pulsa" quando a criança vira de lado ou uma orelha some.
+   */
+  get bodyScale(): number {
+    const r = this.headTracker.r;
+    if (!r) return this.unit;
+    const cal = this.calibration;
+    if (cal && this.headRef) {
+      const sw = cal.shoulderWidth;
+      return Math.max(0.5 * sw, Math.min(2 * sw, (sw * r) / this.headRef));
+    }
+    return r / HEAD_PER_SHOULDER;
+  }
+
+  /** Atualiza a cabeça estável (chamado pelo tracker a cada pose). */
+  updateHead(body: Body, now: number): void {
+    this.head = this.headTracker.update(body, this.unit, now);
+    if (this.calibration && this.calibration !== this.headRefFor && this.headTracker.r) {
+      this.headRef = this.headTracker.r;
+      this.headRefFor = this.calibration;
+    }
   }
 
   lostMs(now: number): number {
@@ -91,7 +159,15 @@ export class PlayerTracker {
     return { w: this.frameW, h: this.frameH };
   }
 
+  private lastUpdate = 0;
+
   update(rawBodies: Body[], now: number): TrackStats {
+    const stats = this.track(rawBodies, now);
+    this.lastUpdate = now;
+    return stats;
+  }
+
+  private track(rawBodies: Body[], now: number): TrackStats {
     const { bodies, duplicates } = this.dedupe(rawBodies);
     const results = this.players.map((p) => bodies.map((b) => this.cost(p, b, now)));
     const pick = bestAssignment(results.map((row) => row.map((r) => (typeof r === 'number' ? r : null))));
@@ -99,18 +175,27 @@ export class PlayerTracker {
     this.players.forEach((player, i) => {
       const b = pick[i];
       if (b < 0) {
-        if (!player.isPresent(now)) player.body = null;
+        // Pose existe mas foi rejeitada por distância: o limite de movimento não cresce.
+        if (results[i].includes('longe')) player.rejectMs += Math.max(0, now - this.lastUpdate);
+        if (player.lostMs(now) > HOLD_BODY_MS) {
+          player.body = null;
+          player.head = null;
+        }
         player.status = rejectReason(results[i]);
         return;
       }
+      player.rejectMs = 0;
       if (player.lostMs(now) > RESET_SMOOTHING_MS) player.smoother.reset();
+      if (player.lostMs(now) > RESET_HEAD_MS) player.headTracker.reset();
       const body = this.smoothing ? player.smoother.apply(bodies[b], now, this.frameW, player.unit) : bodies[b];
       player.body = body;
       player.lastSeen = now;
       player.status = 'ok';
       player.center = bodyCenter(body) ?? player.center;
       const sw = shoulderWidth(body);
-      if (sw) player.liveShoulderWidth = player.liveShoulderWidth ? player.liveShoulderWidth * 0.8 + sw * 0.2 : sw;
+      // Média lenta: virar de lado encolhe os ombros por um instante, sem mexer na escala.
+      if (sw) player.liveShoulderWidth = player.liveShoulderWidth ? player.liveShoulderWidth * 0.92 + sw * 0.08 : sw;
+      player.updateHead(body, now);
     });
 
     return {
@@ -151,15 +236,21 @@ export class PlayerTracker {
 
     const lost = player.lostMs(now);
     if (player.center && lost <= CONTINUITY_MS) {
-      // Seguindo: só barra quem é muito maior (adulto passando na frente).
+      // Seguindo: barra quem é muito maior (adulto passando na frente) ou cresceu de repente.
       if (ratio > SIZE_RATIO_MAX) return 'tamanho';
-      // Quanto mais tempo sumido, mais longe pode ter ido.
-      const gate = 2.5 + (3 * lost) / 1000;
+      if (sw && player.liveShoulderWidth && sw / player.liveShoulderWidth > MAX_GROWTH) return 'tamanho';
+      // Limite de movimento: quanto mais tempo sem pose nenhuma, mais longe pode ter ido.
+      const gate = player.rejectMs > REJECT_ACCEPT_MS ? Infinity : JUMP_BASE + (MAX_SPEED * player.effectiveLostMs(now)) / 1000;
       const d = dist(c, player.center) / ref;
       return d <= gate ? d : 'longe';
     }
 
     if (ratio < SIZE_RATIO_MIN || ratio > SIZE_RATIO_MAX) return 'tamanho';
+    // Reencontro: perto de onde o jogador sumiu (alguém entrando pelo canto não vira o jogador).
+    if (player.center && player.rejectMs <= REJECT_ACCEPT_MS) {
+      const gate = REACQUIRE_BASE + (REACQUIRE_SPEED * Math.max(0, player.effectiveLostMs(now) - CONTINUITY_MS)) / 1000;
+      if (dist(c, player.center) / ref > gate) return 'longe';
+    }
     const count = this.players.length;
     if (count === 2) {
       const mid = this.frameW / 2;

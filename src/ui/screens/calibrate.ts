@@ -8,6 +8,7 @@ const DONE_DELAY_MS = 1200;
 /** Calibração (PRD §4.3) dentro do fluxo de telas. */
 export class CalibrationStep implements Screen {
   readonly needsCamera = true;
+  readonly music = 'menu' as const;
   private calibration: CalibrationScreen | null = null;
   private doneAt: number | null = null;
 
@@ -20,7 +21,7 @@ export class CalibrationStep implements Screen {
       return;
     }
     this.doneAt = null;
-    this.calibration = new CalibrationScreen(tracker, this.app.voice);
+    this.calibration = new CalibrationScreen(tracker, this.app.voice, this.app.sfx);
     this.calibration.start(now);
   }
 

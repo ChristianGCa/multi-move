@@ -21,7 +21,9 @@ export type IconName =
   | 'pause'
   | 'star'
   | 'back'
-  | 'hand';
+  | 'hand'
+  | 'sound'
+  | 'mute';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -255,6 +257,35 @@ export function drawIcon(ctx: Ctx, name: IconName, cx: number, cy: number, size:
       }
       ctx.closePath();
       ctx.fill();
+      break;
+    }
+
+    case 'sound':
+    case 'mute': {
+      // Alto-falante: caixinha + cone.
+      ctx.beginPath();
+      ctx.moveTo(l + s * 0.1, t + s * 0.38);
+      ctx.lineTo(l + s * 0.26, t + s * 0.38);
+      ctx.lineTo(l + s * 0.48, t + s * 0.18);
+      ctx.lineTo(l + s * 0.48, t + s * 0.82);
+      ctx.lineTo(l + s * 0.26, t + s * 0.62);
+      ctx.lineTo(l + s * 0.1, t + s * 0.62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      if (name === 'sound') {
+        // Ondas saindo.
+        ctx.arc(l + s * 0.5, cy, s * 0.18, -0.8, 0.8);
+        ctx.moveTo(l + s * 0.5 + Math.cos(-0.8) * s * 0.34, cy + Math.sin(-0.8) * s * 0.34);
+        ctx.arc(l + s * 0.5, cy, s * 0.34, -0.8, 0.8);
+      } else {
+        // X: sem som.
+        ctx.moveTo(l + s * 0.62, t + s * 0.36);
+        ctx.lineTo(l + s * 0.9, t + s * 0.64);
+        ctx.moveTo(l + s * 0.9, t + s * 0.36);
+        ctx.lineTo(l + s * 0.62, t + s * 0.64);
+      }
+      ctx.stroke();
       break;
     }
 

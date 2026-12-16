@@ -136,6 +136,7 @@ export class SettingsScreen implements Screen {
       ),
       section(
         'Som',
+        this.choice({ key: 'muted', label: 'Som', help: 'Também no botão do canto da tela ou na tecla M.', options: yesNo('Mudo', 'Ligado') }),
         this.field('Volume', this.volume()),
         this.choice({ key: 'voice', label: 'Voz', options: yesNo('Ligada', 'Desligada') }),
       ),
@@ -149,7 +150,25 @@ export class SettingsScreen implements Screen {
           options: [['lite', 'Leve'], ['full', 'Completo']],
         }),
         this.choice({ key: 'smoothing', label: 'Suavizar movimentos', options: yesNo() }),
-        this.choice({ key: 'debugSkeleton', label: 'Mostrar esqueleto e painel técnico', options: yesNo() }),
+      ),
+      section(
+        'Depuração',
+        this.choice({ key: 'showBackground', label: 'Fundo (câmera ou cenário)', options: yesNo('Mostrar', 'Esconder') }),
+        this.choice({
+          key: 'showCharacters',
+          label: 'Personagens 3D',
+          help: 'Só no modo personagens.',
+          options: yesNo('Mostrar', 'Esconder'),
+        }),
+        this.choice({ key: 'debugSkeleton', label: 'Esqueleto', options: yesNo('Mostrar', 'Esconder') }),
+        this.choice({ key: 'showHandMarkers', label: 'Marcador das mãos', options: yesNo('Mostrar', 'Esconder') }),
+        this.choice({
+          key: 'debugHitboxes',
+          label: 'Áreas de colisão',
+          help: 'Verde: o que conta para tocar e para bater nos minijogos.',
+          options: yesNo('Mostrar', 'Esconder'),
+        }),
+        this.choice({ key: 'debugPanel', label: 'Painel técnico', options: yesNo('Mostrar', 'Esconder') }),
       ),
     );
   }

@@ -76,7 +76,8 @@ export class RigStabilizer {
     this.armsUpSince = this.armsDownSince = null;
   }
 
-  update(body: Body, unit: number, now: number): Rig | null {
+  /** `headR` = raio estável da cabeça (Player.head), se já medido. */
+  update(body: Body, unit: number, now: number, headR?: number): Rig | null {
     if (now - this.lastMs > RESET_GAP_MS) this.reset();
     const dt = Math.min(100, Math.max(1, now - this.lastMs));
     this.lastMs = now;
@@ -85,7 +86,7 @@ export class RigStabilizer {
     if (holding && !this.goodFrame(body, unit)) return this.prev;
     this.lastGood = now;
 
-    const raw = buildRig(this.withHysteresis(body, now), unit);
+    const raw = buildRig(this.withHysteresis(body, now), unit, headR);
     if (!raw) return this.prev;
     const target = this.constrain(raw);
     target.armsUp = this.debounceArmsUp(raw.armsUp, now);

@@ -3,14 +3,16 @@ import type { Screen } from '../../core/screen';
 import { games } from '../../games';
 import type { Game } from '../../games/Game';
 import { palette } from '../../theme/palette';
-import { FONT, drawBanner } from '../hud';
+import { PIXEL_FONT, drawBanner } from '../hud';
 
 /** Fora do quadro por mais que isso: pausa automática (PRD §4.5). */
 const LOST_PAUSE_MS = 2000;
 /** Todos de volta por esse tempo: continua sozinho. */
 const RESUME_MS = 1000;
-/** Nos últimos segundos a barra de tempo muda de cor. */
+/** Nos últimos segundos a barra de tempo muda de cor e a música acelera. */
 const HURRY_MS = 10000;
+/** Nos últimos segundos, um tique de relógio a cada segundo. */
+const TICK_MS = 5000;
 
 /**
  * Partida (PRD §4.5): roda o minijogo, controla o tempo e a pausa e mostra o
@@ -19,6 +21,7 @@ const HURRY_MS = 10000;
  */
 export class MatchScreen implements Screen {
   readonly needsCamera = true;
+  readonly music = 'match' as const;
   private game: Game | null = null;
   private elapsed = 0;
   private duration = 60000;
@@ -42,6 +45,22 @@ export class MatchScreen implements Screen {
     this.paused = false;
     this.autoPaused = false;
     this.allBackSince = null;
+    this.lastTick = -1;
+    this.app.music.play('match');
+  }
+
+  private lastTick = -1;
+
+  /** Música para durante a pausa e volta junto com o jogo. */
+  private setPaused(paused: boolean, auto: boolean): void {
+    const wasStopped = this.paused || this.autoPaused;
+    if (auto) this.autoPaused = paused;
+    else this.paused = paused;
+    const stopped = this.paused || this.autoPaused;
+    if (stopped === wasStopped) return;
+    this.app.sfx.pause(stopped);
+    if (stopped) this.app.music.play(null);
+    else this.app.music.play('match');
   }
 
   exit(): void {
@@ -54,7 +73,7 @@ export class MatchScreen implements Screen {
 
     const lost = players.find((p) => p.lostMs(now) > LOST_PAUSE_MS);
     if (lost && !this.autoPaused) {
-      this.autoPaused = true;
+      this.setPaused(true, true);
       this.allBackSince = null;
     }
     if (this.autoPaused) {
@@ -63,7 +82,7 @@ export class MatchScreen implements Screen {
       if (players.every((p) => p.isPresent(now))) {
         this.allBackSince ??= now;
         if (now - this.allBackSince > RESUME_MS) {
-          this.autoPaused = false;
+          this.setPaused(false, true);
           this.app.voice.say('Continuando!');
         }
       } else {
@@ -74,8 +93,18 @@ export class MatchScreen implements Screen {
 
     this.game.update(dt, now);
     this.elapsed += dt;
+    const left = this.duration - this.elapsed;
+    this.app.music.setHurry(left < HURRY_MS);
+    if (left < TICK_MS && left > 0) {
+      const sec = Math.ceil(left / 1000);
+      if (sec !== this.lastTick) {
+        this.lastTick = sec;
+        this.app.sfx.tick();
+      }
+    }
     if (this.elapsed >= this.duration) {
       this.app.session.scores = [...this.game.scores];
+      this.app.sfx.whistle();
       this.app.voice.say('Acabou!');
       this.app.go('result');
     }
@@ -117,8 +146,8 @@ export class MatchScreen implements Screen {
     ctx.fillStyle = left < HURRY_MS && Math.floor(left / 250) % 2 ? palette.ember : palette.sun;
     ctx.fillRect(W / 2 - w / 2, pad, w, barH);
 
-    const fontPx = Math.round(H * 0.09);
-    ctx.font = `700 ${fontPx}px ${FONT}`;
+    const fontPx = Math.round(H * 0.07);
+    ctx.font = `${fontPx}px ${PIXEL_FONT}`;
     ctx.textBaseline = 'top';
     const y = pad + barH + pad;
     this.app.players.forEach((p, i) => {
@@ -136,7 +165,7 @@ export class MatchScreen implements Screen {
 
   onKey(e: KeyboardEvent): boolean {
     if (e.key === ' ' || e.key.toLowerCase() === 'p') {
-      this.paused = !this.paused;
+      this.setPaused(!this.paused, false);
       if (this.paused) this.app.voice.say('Pausado.');
       return true;
     }

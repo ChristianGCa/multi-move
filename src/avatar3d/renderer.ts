@@ -6,7 +6,7 @@ import { Puppet } from './puppet';
 
 export interface AvatarEntry {
   slot: number;
-  /** Rig já em pixels da camada de baixa resolução. */
+  /** Rig já em pixels do canvas dos personagens. */
   rig: Rig;
   character: CharacterId;
   /** Cor do jogador (camiseta, LEDs…). */
@@ -14,9 +14,9 @@ export interface AvatarEntry {
 }
 
 /**
- * Desenha os personagens 3D numa tela WebGL do tamanho da camada pixelada
- * (fundo transparente). Câmera ortográfica: 1 unidade = 1 pixel da camada,
- * então o rig 2D vira posição 3D direto.
+ * Desenha os personagens 3D numa tela WebGL do tamanho da tela (limitado em
+ * telas muito grandes), com fundo transparente. Câmera ortográfica:
+ * 1 unidade = 1 pixel desse canvas, então o rig 2D vira posição 3D direto.
  */
 export class Avatar3DRenderer {
   private readonly renderer: THREE.WebGLRenderer;
@@ -28,7 +28,7 @@ export class Avatar3DRenderer {
 
   /** Lança erro se o WebGL não estiver disponível. */
   constructor() {
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'low-power' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
     this.renderer.setPixelRatio(1);
     this.renderer.setClearColor(0x000000, 0);
     this.camera.position.set(0, 0, 1000);

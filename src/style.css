@@ -1,7 +1,16 @@
 /*
  * MultiMove: visual de fliperama. Blocos sólidos, sombras duras deslocadas,
- * paleta própria (src/theme/palette.ts). A pixel font self-hosted entra na F5.
+ * paleta própria (src/theme/palette.ts). Pixel font só em títulos e números
+ * (PRD §7); o texto de apoio para o adulto fica na monoespaçada, mais legível.
  */
+
+/* Press Start 2P (SIL OFL 1.1), no próprio repositório: nada vem de CDN. */
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('./theme/fonts/PressStart2P-Regular.ttf') format('truetype');
+  font-display: block;
+}
+
 :root {
   --ink: #1a1226;
   --night: #2b1f3d;
@@ -15,6 +24,7 @@
   --cyan: #2fd6e8;
   --leaf: #5bc24a;
   --mono: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+  --pixel: 'Press Start 2P', var(--mono);
 
   /* Escala de tipo */
   --t-s: 14px;
@@ -592,7 +602,7 @@ select {
 #hud {
   position: fixed;
   z-index: 5;
-  bottom: 12px;
+  bottom: 84px;
   right: 12px;
   padding: 10px 14px;
   font-size: 12px;
@@ -607,4 +617,135 @@ select {
   width: 9ch;
   color: var(--fog);
   font-weight: 400;
+}
+
+/* ---------- Pixel font (F5) ----------
+ * A Press Start 2P é larga (cada letra ocupa 1 em) e só tem peso normal:
+ * os tamanhos abaixo substituem os da fonte monoespaçada.
+ */
+
+h1,
+.prompt,
+.tile-num,
+.tile-label,
+.tile-name,
+.btn-play,
+.result-game,
+.score-label,
+.score-num,
+.side-btn span,
+.settings-panel h2 {
+  font-family: var(--pixel);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+h1 {
+  font-size: clamp(44px, 8.5vw, 120px);
+  line-height: 1.05;
+}
+
+.prompt {
+  font-size: clamp(20px, 2.6vw, 38px);
+  line-height: 1.3;
+}
+
+.tile-num {
+  font-size: clamp(56px, 7vw, 96px);
+}
+
+.tile-label,
+.tile-name {
+  font-size: clamp(16px, 2vw, 28px);
+}
+
+.btn-play {
+  font-size: clamp(18px, 2.2vw, 30px);
+}
+
+.result-game {
+  font-size: clamp(14px, 1.4vw, 20px);
+}
+
+.score-label {
+  font-size: clamp(14px, 1.6vw, 22px);
+  line-height: 1.4;
+}
+
+.score-num {
+  font-size: clamp(48px, 9vh, 96px);
+}
+
+.side-btn span {
+  font-size: clamp(12px, 1.3vw, 18px);
+  line-height: 1.5;
+}
+
+.settings-panel h2 {
+  font-size: clamp(18px, 2vw, 26px);
+}
+
+/* ---------- Mudo ---------- */
+
+.mute-btn {
+  position: fixed;
+  z-index: 6;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: var(--fog);
+  box-shadow: 4px 4px 0 var(--ink);
+  cursor: pointer;
+}
+
+.mute-btn[aria-pressed='true'] {
+  background: var(--ember);
+}
+
+.mute-btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+/* ---------- Alvos de gesto menores ----------
+ * Grandes demais, um braço passando escolhia sem querer. Agora são cartões
+ * médios (cabem as duas mãos de uma criança), centralizados e bem separados.
+ */
+
+.tiles {
+  grid-template-columns: repeat(2, min(24vw, 300px));
+  justify-content: center;
+}
+
+.tile {
+  height: min(36vh, 290px);
+  padding: 14px;
+  border-width: 5px;
+}
+
+.tile-num {
+  font-size: clamp(36px, 4.5vw, 60px);
+}
+
+.tile-label,
+.tile-name {
+  font-size: clamp(12px, 1.4vw, 18px);
+}
+
+.card-anim {
+  max-width: 240px;
+}
+
+.result {
+  grid-template-columns: minmax(140px, 15vw) 1fr minmax(140px, 15vw);
+}
+
+.side-btn {
+  height: min(30vh, 240px);
+  gap: 10px;
 }

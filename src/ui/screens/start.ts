@@ -6,6 +6,8 @@ import { byId } from '../dom';
 export class StartScreen implements Screen {
   readonly el = byId('screen-start');
   readonly needsCamera = false;
+  /** Começa a tocar assim que o navegador liberar o som (no clique em Jogar). */
+  readonly music = 'menu' as const;
 
   constructor(private readonly app: App) {
     byId('start-play').addEventListener('click', () => void this.play());

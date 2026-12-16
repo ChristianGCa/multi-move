@@ -11,8 +11,10 @@ import { PlayerTracker, type TrackStats } from '../pose/tracking';
 import { saveSettings, type Settings } from '../settings';
 import { palette, playerColors } from '../theme/palette';
 import { GesturePointer } from '../ui/gesture';
+import { iconElement } from '../ui/icons';
 import { Sfx } from './audio';
 import { CameraError, openCamera } from './camera';
+import { Music } from './music';
 import { LuminanceMeter } from './luminance';
 import type { Screen, ScreenId } from './screen';
 import { Viewport } from './viewport';
@@ -20,9 +22,16 @@ import { Voice } from './voice';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** Duplicata por esse tempo = rastreio preso: reinicia a busca do detector. */
+/** Rastreio preso por esse tempo (duplicata ou pose rejeitada): reinicia a busca do detector. */
 const DUPLICATE_RESET_MS = 500;
 const MIN_RESET_INTERVAL_MS = 3000;
+/**
+ * Altura máxima (pixels) em que os personagens 3D são desenhados. Nítido o
+ * bastante para ver as feições, sem pesar em telas 4K de notebooks fracos.
+ */
+const AVATAR_MAX_HEIGHT = 900;
+/** Ao abrir uma tela, as mãos só escolhem depois disso: dá tempo de ver e pensar. */
+const GESTURE_GRACE_MS = 1500;
 /** Altura da miniatura usada pelo filtro retrô da câmera. */
 const RETRO_CAMERA_H = 120;
 
@@ -46,6 +55,7 @@ export class App {
   readonly view = new Viewport();
   readonly voice = new Voice();
   readonly sfx = new Sfx();
+  readonly music = new Music(this.sfx);
   readonly luminance = new LuminanceMeter();
   readonly pointer = new GesturePointer();
   readonly session: Session = { game: null, scores: [] };
@@ -76,6 +86,7 @@ export class App {
   private readonly messageEl = $('message');
   private readonly hudEl = $('hud');
   private readonly crtEl = $('crt');
+  private readonly muteBtn = $<HTMLButtonElement>('mute-btn');
 
   constructor(readonly settings: Settings) {
     this.video.className = 'source-video';
@@ -85,6 +96,22 @@ export class App {
     window.addEventListener('keydown', (e) => this.onKey(e));
     // O navegador só libera o áudio depois de um clique ou tecla.
     for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => this.sfx.unlock(), { capture: true });
+    // Todo botão faz "blip" ao ser escolhido, por clique ou por gesto.
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (e.target instanceof Element && e.target.closest('button') && e.target.closest('button') !== this.muteBtn) this.sfx.select();
+      },
+      { capture: true },
+    );
+    this.muteBtn.addEventListener('click', () => this.toggleMute());
+    // Mão chegou num botão: som e o nome dele falado (para quem ainda não lê).
+    this.pointer.onEnter = (el) => {
+      this.sfx.hover();
+      const say = el.dataset.say;
+      if (say) this.voice.say(say, { key: `hover:${say}`, cooldownMs: 2500 });
+    };
+    this.pointer.onOneHand = () => this.voice.say('Coloque as duas mãos!', { key: 'two-hands', cooldownMs: 6000, interrupt: false });
     $('retry-btn').addEventListener('click', () => this.retry?.());
     this.resize();
   }
@@ -102,9 +129,11 @@ export class App {
     this.current?.el?.setAttribute('hidden', '');
     if (id === 'settings' && this.currentId && this.currentId !== 'settings') this.previousId = this.currentId;
     this.pointer.reset();
+    this.pointer.holdOff(performance.now() + GESTURE_GRACE_MS);
     this.current = next;
     this.currentId = id;
     next.el?.removeAttribute('hidden');
+    if (next.music !== undefined) this.music.play(next.music);
     next.enter?.(performance.now());
     // Foco no primeiro botão: dá para jogar só com o teclado também.
     next.el?.querySelector<HTMLElement>('[autofocus], button')?.focus({ preventScroll: true });
@@ -127,13 +156,24 @@ export class App {
   /** Aplica o que muda na hora (voz, espelho, moldura, suavização). */
   private applySettings(): void {
     const s = this.settings;
-    this.voice.enabled = s.voice;
+    this.voice.enabled = s.voice && !s.muted;
     this.voice.volume = s.volume / 100;
     this.sfx.volume = s.volume / 100;
-    if (!s.voice) this.voice.cancel();
+    this.sfx.muted = s.muted;
+    if (!this.voice.enabled) this.voice.cancel();
+    this.muteBtn.replaceChildren(iconElement(s.muted ? 'mute' : 'sound', 32, '#1a1226'));
+    this.muteBtn.setAttribute('aria-pressed', String(s.muted));
+    this.muteBtn.setAttribute('aria-label', s.muted ? 'Ligar o som (M)' : 'Tirar o som (M)');
+    this.muteBtn.title = this.muteBtn.getAttribute('aria-label')!;
     this.view.mirror = s.mirror;
     this.crtEl.hidden = !s.crtFrame;
     if (this.tracker) this.tracker.smoothing = s.smoothing;
+  }
+
+  /** Botão de mudo (ou tecla M): cala música, efeitos e voz. */
+  toggleMute(): void {
+    this.settings.muted = !this.settings.muted;
+    this.saveSettings();
   }
 
   // ---------- Mensagens (carregando / erros) ----------
@@ -240,11 +280,17 @@ export class App {
   }
 
   /**
-   * Em 2P, o rastreio da segunda pose do MediaPipe às vezes escorrega para a
-   * primeira pessoa e não volta. Quando isso persiste, recomeça a busca.
+   * O detector às vezes "gruda" na pessoa errada e não volta sozinho:
+   * - em 2P, a segunda pose escorrega para a primeira pessoa (pose duplicada);
+   * - com alguém passando, ele segue essa pessoa e o jogador fica sem pose
+   *   (a pose existe, mas o limite de movimento do tracker rejeita).
+   * Quando isso persiste, recomeça a busca para reencontrar os jogadores.
    */
   private unstickDetector(now: number): void {
-    if (this.lastStats.duplicates === 0) {
+    const stuck =
+      this.lastStats.duplicates > 0 ||
+      (this.lastStats.unassigned.length > 0 && this.players.some((p) => !p.isPresent(now)));
+    if (!stuck) {
       this.duplicateSince = null;
       return;
     }
@@ -253,7 +299,7 @@ export class App {
     this.lastReset = now;
     this.duplicateSince = null;
     this.resets++;
-    console.info('[pose] pose duplicada: reiniciando a busca do detector');
+    console.info('[pose] detector preso na pessoa errada: reiniciando a busca');
     this.detector?.resetTracking().catch((err) => console.error('[pose] falha ao reiniciar o detector', err));
   }
 
@@ -267,7 +313,17 @@ export class App {
     this.overlay.height = this.canvas.height;
     if (this.video.videoWidth) this.view.fit(this.canvas.width, this.canvas.height, this.video.videoWidth, this.video.videoHeight);
     this.pixel.resize(this.canvas.width, this.canvas.height);
-    if (this.avatars && this.avatars !== 'loading') this.avatars.setSize(this.pixel.width, this.pixel.height);
+    if (this.avatars && this.avatars !== 'loading') this.avatars.setSize(...this.avatarSize());
+  }
+
+  /** Escala tela → canvas dos personagens 3D, e o tamanho dele. */
+  private get avatarRatio(): number {
+    return Math.min(1, AVATAR_MAX_HEIGHT / Math.max(1, this.canvas.height));
+  }
+
+  private avatarSize(): [number, number] {
+    const r = this.avatarRatio;
+    return [Math.max(1, Math.round(this.canvas.width * r)), Math.max(1, Math.round(this.canvas.height * r))];
   }
 
   /** Personagens 3D: o Three.js só é baixado na primeira vez que o modo personagens é usado. */
@@ -277,7 +333,7 @@ export class App {
       import('../avatar3d/renderer')
         .then(({ Avatar3DRenderer }) => {
           const r = new Avatar3DRenderer();
-          r.setSize(this.pixel.width, this.pixel.height);
+          r.setSize(...this.avatarSize());
           this.avatars = r;
         })
         .catch((err) => {
@@ -325,25 +381,34 @@ export class App {
       this.settings.view = 'camera';
       return this.drawCamera();
     }
-    const pctx = this.pixel.ctx;
-    this.scene.render(pctx, now);
-    if (renderer !== 'loading') {
+    // Cenário pixelado (retrô); os personagens por cima, em resolução normal, para as feições ficarem legíveis.
+    if (this.settings.showBackground) this.drawScene(now);
+    if (renderer !== 'loading' && this.settings.showCharacters) {
       const entries: AvatarEntry[] = [];
-      const k = this.pixel.frameScale(this.view);
+      const r = this.avatarRatio;
+      const toAvatar = (v: { x: number; y: number }) => {
+        const s = this.view.frameToScreen(v.x, v.y);
+        return { x: s.x * r, y: s.y * r };
+      };
       for (const p of this.players) {
         if (!p.body) continue;
-        const rig = this.stabilizers[p.index].update(p.body, p.unit || this.video.videoWidth * 0.12, now);
+        // Escala e cabeça estáveis: o boneco só muda de tamanho quando a criança chega perto ou se afasta.
+        const rig = this.stabilizers[p.index].update(p.body, p.bodyScale || this.video.videoWidth * 0.12, now, p.head?.r);
         if (!rig) continue;
         entries.push({
           slot: p.index,
-          rig: mapRig(rig, (v) => this.pixel.fromFrame(this.view, v), k),
+          rig: mapRig(rig, toAvatar, this.view.scale * r),
           character: this.settings.characters[p.index],
           color: parseInt(p.color.slice(1), 16),
         });
       }
-      pctx.drawImage(renderer.render(entries, now), 0, 0);
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(renderer.render(entries, now), 0, 0, this.canvas.width, this.canvas.height);
+      ctx.restore();
     }
-    this.pixel.present(this.ctx);
   }
 
   private frame(now: number): void {
@@ -370,7 +435,7 @@ export class App {
     const screen = this.current;
     if (screen?.needsCamera && this.cameraReady) {
       if (this.settings.view === 'avatar') this.drawAvatars(now);
-      else this.drawCamera();
+      else if (this.settings.showBackground) this.drawCamera();
       if (this.settings.debugSkeleton) {
         // Em cinza: poses que o detector achou mas não ficaram com nenhum jogador.
         for (const b of this.lastStats.unassigned) drawSkeleton(ctx, this.view, b, palette.stone);
@@ -396,7 +461,7 @@ export class App {
   private updateHud(now: number): void {
     const c = this.counter;
     c.frames++;
-    this.hudEl.hidden = !(this.settings.debugSkeleton && this.cameraReady);
+    this.hudEl.hidden = !(this.settings.debugPanel && this.cameraReady);
     if (now - c.since < 1000) return;
     const secs = (now - c.since) / 1000;
     if (!this.hudEl.hidden) {
@@ -426,6 +491,11 @@ export class App {
     // Dentro de campos de formulário, as teclas são do formulário.
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) {
       if (e.key !== 'Escape') return;
+    }
+    if (e.key.toLowerCase() === 'm' && !(e.target instanceof HTMLInputElement)) {
+      e.preventDefault();
+      this.toggleMute();
+      return;
     }
     if (this.current?.onKey?.(e)) {
       e.preventDefault();

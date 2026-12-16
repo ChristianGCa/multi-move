@@ -1,4 +1,5 @@
 import type { Viewport } from '../core/viewport';
+import type { Sfx } from '../core/audio';
 import type { Voice } from '../core/voice';
 import { CalibrationSampler, checkCalibrationPose, type PoseIssue } from '../pose/calibration';
 import type { PlayerTracker } from '../pose/tracking';
@@ -67,6 +68,7 @@ export class CalibrationScreen {
   constructor(
     private readonly tracker: PlayerTracker,
     private readonly voice: Voice,
+    private readonly sfx: Sfx | null = null,
   ) {
     this.slots = tracker.players.map(() => ({
       sampler: new CalibrationSampler(),
@@ -114,6 +116,7 @@ export class CalibrationScreen {
           slot.done = true;
           const [minX, maxX] = count === 1 ? [0, frameW] : i === 0 ? [0, frameW / 2] : [frameW / 2, frameW];
           player.calibration = slot.sampler.result(frameW, frameH, minX, maxX);
+          this.sfx?.calibrated();
           this.voice.say(count === 1 ? 'Muito bem!' : `Jogador ${i + 1} pronto!`, { interrupt: false });
         }
       } else {

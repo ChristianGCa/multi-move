@@ -1,6 +1,6 @@
 import type { Viewport } from '../../core/viewport';
 import { palette } from '../../theme/palette';
-import { FONT } from '../../ui/hud';
+import { PIXEL_FONT } from '../../ui/hud';
 
 interface Particle {
   x: number;
@@ -83,10 +83,10 @@ export class Effects {
     for (const t of this.texts) {
       const age = (now - t.born) / TEXT_MS;
       const s = view.frameToScreen(t.x, t.y);
-      const fontPx = Math.round(H * (t.big ? 0.1 : 0.07));
+      const fontPx = Math.round(H * (t.big ? 0.075 : 0.05));
       const y = s.y - age * H * 0.08;
       ctx.globalAlpha = Math.max(0, Math.min(1, 2 - age * 2));
-      ctx.font = `700 ${fontPx}px ${FONT}`;
+      ctx.font = `${fontPx}px ${PIXEL_FONT}`;
       ctx.fillStyle = palette.ink;
       ctx.fillText(t.text, s.x + px, y + px);
       ctx.fillStyle = t.color;

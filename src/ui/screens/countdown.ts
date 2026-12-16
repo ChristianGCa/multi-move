@@ -2,7 +2,7 @@ import type { App } from '../../core/app';
 import type { Screen } from '../../core/screen';
 import { games } from '../../games';
 import { palette } from '../../theme/palette';
-import { FONT } from '../hud';
+import { FONT, PIXEL_FONT } from '../hud';
 import { drawIcon } from '../icons';
 
 /** Tempo mostrando o jogo e a explicação antes dos números. */
@@ -14,6 +14,8 @@ const SPOKEN = ['Três', 'Dois', 'Um', 'Já!'];
 /** Contagem 3-2-1 (PRD §4): explica o jogo com ícone e voz e conta em voz alta. */
 export class CountdownScreen implements Screen {
   readonly needsCamera = true;
+  /** Silêncio na contagem: só os bipes e a voz. */
+  readonly music = null;
   private started = 0;
   private spoken = -1;
 
@@ -39,6 +41,7 @@ export class CountdownScreen implements Screen {
     if (step >= 0 && step !== this.spoken) {
       this.spoken = step;
       this.app.voice.say(SPOKEN[step]);
+      this.app.sfx.count(step === STEPS.length - 1);
     }
   }
 
@@ -58,7 +61,7 @@ export class CountdownScreen implements Screen {
     if (elapsed < INTRO_MS) {
       const size = H * 0.3;
       drawIcon(ctx, info.icon, W / 2, H * 0.36, size, palette.sun);
-      ctx.font = `700 ${Math.round(H * 0.1)}px ${FONT}`;
+      ctx.font = `${Math.round(H * 0.075)}px ${PIXEL_FONT}`;
       ctx.fillStyle = palette.paper;
       ctx.fillText(info.name, W / 2, H * 0.64);
       ctx.font = `700 ${Math.round(H * 0.04)}px ${FONT}`;
@@ -69,8 +72,8 @@ export class CountdownScreen implements Screen {
       const t = ((elapsed - INTRO_MS) % STEP_MS) / STEP_MS;
       // Cada número chega grande e encolhe: dá ritmo à contagem.
       const scale = 1.4 - 0.4 * Math.min(1, t * 3);
-      const px = Math.round(H * 0.38 * scale);
-      ctx.font = `700 ${px}px ${FONT}`;
+      const px = Math.round(H * 0.26 * scale);
+      ctx.font = `${px}px ${PIXEL_FONT}`;
       ctx.fillStyle = palette.ink;
       ctx.fillText(STEPS[step], W / 2 + px * 0.06, H / 2 + px * 0.06);
       ctx.fillStyle = step === STEPS.length - 1 ? palette.leaf : palette.sun;

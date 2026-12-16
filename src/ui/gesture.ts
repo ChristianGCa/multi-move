@@ -25,27 +25,50 @@ export function handPoint(body: Body, side: 0 | 1): Vec | null {
 
 interface Cursor {
   color: string;
+  player: number;
   /** Posição na tela, em pixels do canvas. */
   x: number;
   y: number;
   target: HTMLElement | null;
-  ms: number;
 }
 
+/** Progresso de um jogador: as duas mãos dele em cima do mesmo alvo. */
+interface Dwell {
+  target: HTMLElement | null;
+  ms: number;
+  /** Desde quando só uma mão está em cima (para pedir a outra). */
+  oneHandSince: number | null;
+}
+
+/** Uma mão só em cima por tanto tempo: a voz pede a outra. */
+const ONE_HAND_HINT_MS = 900;
+
 /**
- * Seleção por gesto: cada mão de cada jogador é um cursor. Ficar 1,5 s sobre
- * um elemento com `data-gesture` (dentro da tela ativa) dispara o clique dele.
- * O anel de progresso aparece em volta da mão; o elemento recebe a classe
- * `gesture-hover` e a variável CSS `--dwell` (0–1) para mostrar o progresso.
+ * Seleção por gesto: cada mão de cada jogador vira um cursor. Para escolher,
+ * o jogador põe AS DUAS MÃOS em cima do mesmo elemento com `data-gesture`
+ * (dentro da tela ativa) e espera 1,5 s: braço passando por cima sem querer
+ * não escolhe nada. O anel de progresso aparece nas mãos; o elemento recebe
+ * a classe `gesture-hover` e a variável CSS `--dwell` (0–1).
  */
 export class GesturePointer {
   private cursors = new Map<string, Cursor>();
+  private dwell = new Map<number, Dwell>();
   private cooldownUntil = 0;
+  /** Uma mão chegou num alvo (som e voz com o nome dele). */
+  onEnter: ((el: HTMLElement) => void) | null = null;
+  /** Só uma mão em cima há um tempo: pedir as duas. */
+  onOneHand: (() => void) | null = null;
 
   reset(): void {
     const targets = [...this.cursors.values()].map((c) => c.target);
     this.cursors.clear();
+    this.dwell.clear();
     for (const el of targets) this.unmark(el);
+  }
+
+  /** Ignora as mãos até `until` (ms): ao abrir uma tela, dá tempo de a criança ver e pensar. */
+  holdOff(until: number): void {
+    this.cooldownUntil = Math.max(this.cooldownUntil, until);
   }
 
   update(dt: number, now: number, players: Player[], view: Viewport, root: HTMLElement): void {
@@ -53,6 +76,7 @@ export class GesturePointer {
     const targets = [...root.querySelectorAll<HTMLElement>('[data-gesture]')].filter((el) => !el.closest('[hidden]'));
     const margin = Math.min(window.innerWidth, window.innerHeight) * MARGIN;
     const seen = new Set<string>();
+    const active = now >= this.cooldownUntil;
 
     for (const p of players) {
       if (!p.body || !p.isPresent(now)) continue;
@@ -70,15 +94,13 @@ export class GesturePointer {
             return cssX >= r.left - margin && cssX <= r.right + margin && cssY >= r.top - margin && cssY <= r.bottom + margin;
           }) ?? null;
 
-        const c = this.cursors.get(key) ?? { color: p.color, x: 0, y: 0, target: null, ms: 0 };
+        const c = this.cursors.get(key) ?? { color: p.color, player: p.index, x: 0, y: 0, target: null };
         c.x = s.x;
         c.y = s.y;
         if (c.target !== target) {
           this.unmark(c.target);
           c.target = target;
-          c.ms = 0;
-        } else if (target && now >= this.cooldownUntil) {
-          c.ms += dt;
+          if (target && active) this.onEnter?.(target);
         }
         this.cursors.set(key, c);
       }
@@ -90,17 +112,36 @@ export class GesturePointer {
       }
     }
 
-    // Cada alvo mostra o progresso da mão mais adiantada sobre ele.
+    // Progresso por jogador: só conta com as duas mãos dele no mesmo alvo.
+    for (const p of players) {
+      const l = this.cursors.get(`${p.index}:0`)?.target ?? null;
+      const r = this.cursors.get(`${p.index}:1`)?.target ?? null;
+      const both = l && l === r ? l : null;
+      const d = this.dwell.get(p.index) ?? { target: null, ms: 0, oneHandSince: null };
+      if (both !== d.target) {
+        d.target = both;
+        d.ms = 0;
+      } else if (both && active) {
+        d.ms += dt;
+      }
+      const oneHand = !both && (l || r) && active;
+      d.oneHandSince = oneHand ? (d.oneHandSince ?? now) : null;
+      if (d.oneHandSince !== null && now - d.oneHandSince > ONE_HAND_HINT_MS) this.onOneHand?.();
+      this.dwell.set(p.index, d);
+    }
+
+    // Destaque: qualquer mão em cima; o enchimento mostra o progresso das duas mãos.
     const best = new Map<HTMLElement, number>();
-    for (const c of this.cursors.values()) {
-      if (c.target) best.set(c.target, Math.max(best.get(c.target) ?? 0, c.ms / DWELL_MS));
+    for (const c of this.cursors.values()) if (c.target) best.set(c.target, best.get(c.target) ?? 0);
+    for (const d of this.dwell.values()) {
+      if (d.target) best.set(d.target, Math.max(best.get(d.target) ?? 0, d.ms / DWELL_MS));
     }
     for (const [el, progress] of best) {
       el.classList.add('gesture-hover');
       el.style.setProperty('--dwell', String(Math.min(1, progress)));
     }
 
-    const done = [...this.cursors.values()].find((c) => c.target && c.ms >= DWELL_MS);
+    const done = [...this.dwell.values()].find((d) => d.target && d.ms >= DWELL_MS);
     if (done?.target) {
       const el = done.target;
       this.cooldownUntil = now + COOLDOWN_MS;
@@ -121,7 +162,8 @@ export class GesturePointer {
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-      if (c.target && c.ms > 0) drawProgressRing(ctx, c.x, c.y, r * 1.6, c.ms / DWELL_MS, c.color);
+      const d = this.dwell.get(c.player);
+      if (c.target && d && d.target === c.target && d.ms > 0) drawProgressRing(ctx, c.x, c.y, r * 1.6, d.ms / DWELL_MS, c.color);
     }
   }
 

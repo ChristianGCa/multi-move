@@ -7,6 +7,7 @@ export class PlayersScreen implements Screen {
   readonly el = byId('screen-players');
   readonly needsCamera = true;
   readonly gestures = true;
+  readonly music = 'menu' as const;
   private busy = false;
 
   constructor(private readonly app: App) {
@@ -17,7 +18,7 @@ export class PlayersScreen implements Screen {
   }
 
   enter(): void {
-    this.app.voice.say('Quantos vão jogar? Coloque a mão em cima do desenho.', { key: 'players', cooldownMs: 8000 });
+    this.app.voice.say('Quantos vão jogar? Coloque as duas mãos em cima do desenho.', { key: 'players', cooldownMs: 8000 });
   }
 
   private async choose(count: 1 | 2): Promise<void> {

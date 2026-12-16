@@ -1,3 +1,5 @@
+import type { SongId } from './music';
+
 export type ScreenId = 'start' | 'settings' | 'players' | 'calibration' | 'select' | 'countdown' | 'match' | 'result';
 
 /**
@@ -10,6 +12,8 @@ export interface Screen {
   readonly el?: HTMLElement;
   /** Mostra a câmera (ou os personagens) ao fundo. Sem isso, o cenário noturno. */
   readonly needsCamera: boolean;
+  /** Música desta tela (null = silêncio; sem o campo, continua a que estava tocando). */
+  readonly music?: SongId | null;
   /** As mãos dos jogadores viram cursores de gesto. */
   readonly gestures?: boolean;
   enter?(now: number): void;

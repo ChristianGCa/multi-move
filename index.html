@@ -29,18 +29,18 @@
     <section id="screen-players" class="screen menu">
       <h2 class="prompt"><i data-icon="hand" data-size="48" data-color="#ffd23f"></i>Quantos vão jogar?</h2>
       <div class="tiles">
-        <button class="tile" type="button" data-gesture data-players="1">
-          <i data-icon="onePlayer" data-size="150" data-color="#ff8a1f"></i>
+        <button class="tile" type="button" data-gesture data-players="1" data-say="Um jogador">
+          <i data-icon="onePlayer" data-size="96" data-color="#ff8a1f"></i>
           <span class="tile-num">1</span>
           <span class="tile-label">jogador</span>
         </button>
-        <button class="tile" type="button" data-gesture data-players="2">
-          <i data-icon="twoPlayers" data-size="150"></i>
+        <button class="tile" type="button" data-gesture data-players="2" data-say="Dois jogadores">
+          <i data-icon="twoPlayers" data-size="96"></i>
           <span class="tile-num">2</span>
           <span class="tile-label">jogadores</span>
         </button>
       </div>
-      <p class="hint">Coloque a mão em cima e espere encher, ou clique.</p>
+      <p class="hint">Coloque as duas mãos em cima e espere encher, ou clique.</p>
       <nav class="adult-bar">
         <button type="button" data-action="back">← Início</button>
       </nav>
@@ -49,11 +49,11 @@
     <section id="screen-select" class="screen menu">
       <h2 class="prompt"><i data-icon="hand" data-size="48" data-color="#ffd23f"></i>Escolha um jogo!</h2>
       <div class="tiles">
-        <button class="tile game-card" type="button" data-gesture data-game="bubbles">
+        <button class="tile game-card" type="button" data-gesture data-game="bubbles" data-say="Bolhas!">
           <canvas class="card-anim" data-anim="bubbles"></canvas>
           <span class="tile-name">Bolhas</span>
         </button>
-        <button class="tile game-card" type="button" data-gesture data-game="dodge">
+        <button class="tile game-card" type="button" data-gesture data-game="dodge" data-say="Desvia!">
           <canvas class="card-anim" data-anim="dodge"></canvas>
           <span class="tile-name">Desvia!</span>
         </button>
@@ -67,12 +67,12 @@
 
     <section id="screen-result" class="screen result">
       <div class="result-board" id="result-board"></div>
-      <button class="side-btn left" type="button" data-gesture data-action="again">
-        <i data-icon="replay" data-size="96" data-color="#1a1226"></i>
+      <button class="side-btn left" type="button" data-gesture data-action="again" data-say="Jogar de novo">
+        <i data-icon="replay" data-size="64" data-color="#1a1226"></i>
         <span>Jogar de novo</span>
       </button>
-      <button class="side-btn right" type="button" data-gesture data-action="switch">
-        <i data-icon="swap" data-size="96" data-color="#1a1226"></i>
+      <button class="side-btn right" type="button" data-gesture data-action="switch" data-say="Trocar de jogo">
+        <i data-icon="swap" data-size="64" data-color="#1a1226"></i>
         <span>Trocar jogo</span>
       </button>
     </section>
@@ -110,6 +110,9 @@
       <div><b>luz</b> <span id="hud-light">–</span> / 255</div>
       <div><b>modelo</b> <span id="hud-model">–</span></div>
     </aside>
+
+    <!-- Mudo (tecla M): para o adulto, em qualquer tela. -->
+    <button id="mute-btn" class="mute-btn" type="button" aria-pressed="false" aria-label="Tirar o som (M)"></button>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

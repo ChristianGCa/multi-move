@@ -14,13 +14,14 @@ npm run dev     # abre em http://localhost:5173
 
 A câmera só funciona em `localhost` ou em endereços `https`.
 
-## Estado atual: F4 (minijogos Bolhas e Desvia!)
+## Estado atual: F5 (retrô, sons e jogável sem ler)
 
 Fluxo completo: **Início → Jogadores → Calibração → Escolha do jogo → Contagem 3-2-1 → Partida →
 Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta à escolha).
 
-- **Gesto:** as mãos viram cursores na cor do jogador. Ficar 1,5 s com a mão sobre um cartão ou
-  botão escolhe (o cartão enche de baixo para cima). Mouse e teclado também funcionam.
+- **Gesto:** as mãos viram cursores na cor do jogador. Ficar 1,5 s com **as duas mãos** sobre um
+  cartão ou botão escolhe (o cartão enche de baixo para cima); ao abrir cada tela, o gesto só vale
+  depois de 1,5 s. Mouse e teclado também funcionam.
 - **Partida:** barra de tempo e placar na cor de cada jogador. Se alguém sai do quadro por mais
   de 2 s, pausa sozinha e pede "Volte para o seu lugar!".
 - **Bolhas:** bolhas sobem dentro do alcance de cada jogador (medido na calibração) e estouram
@@ -38,8 +39,17 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
   (competitivo).
 - **Configurações** (engrenagem no início ou no menu de jogos), salvas no navegador: dificuldade,
   duração, modo de 2 jogadores, câmera ou personagens 3D (Pocotó, Totó, Miau, Robô, Bip, Penosa,
-  Ursão), espelho, moldura de TV, câmera pixelada, volume, voz, câmera, modelo e painel técnico.
-- **Teclas do adulto:** `Espaço`/`P` pausa a partida, `Esc` volta, `1`/`2` escolhem nos menus.
+  Ursão), espelho, moldura de TV, câmera pixelada, volume, voz, câmera e modelo.
+- **Depuração** (nas configurações): mostrar ou esconder o fundo, os personagens 3D, o esqueleto,
+  o marcador das mãos, as áreas de colisão dos minijogos (em verde) e o painel técnico.
+- **Som:** música chiptune própria (calma nos menus, animada na partida, acelerando nos últimos
+  10 s), efeitos 8-bit em tudo (gesto, contagem, acertos, fim da partida, resultado) e voz em
+  pt-BR. Tudo sintetizado no navegador, sem arquivos de áudio. Botão de mudo no canto (tecla `M`).
+- **Sem precisar ler:** ao passar a mão num botão, a voz diz o nome dele; no resultado, a voz
+  explica os dois botões. Pontos sobem com tiques, cada estrela chega com um "ding" e confete.
+- **Visual:** pixel font Press Start 2P (self-hosted) em títulos e números.
+- **Teclas do adulto:** `Espaço`/`P` pausa a partida, `Esc` volta, `1`/`2` escolhem nos menus,
+  `M` tira e põe o som.
 
 ## Criar um minijogo novo
 
@@ -49,4 +59,4 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
 3. Use `src/games/common/` para as mãos (`Hands`, com colisão contínua) e os efeitos de acerto
    (`Effects`). Meça tudo em `shoulderWidth` do jogador (`playerUnit`), nunca em pixels fixos.
 
-Licença: MIT.
+Licença: MIT. Componentes de terceiros em [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).

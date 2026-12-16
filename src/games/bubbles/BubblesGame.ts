@@ -4,6 +4,7 @@ import type { Box } from '../../pose/calibration';
 import type { Player } from '../../pose/tracking';
 import type { Difficulty } from '../../settings';
 import { palette } from '../../theme/palette';
+import { HitboxPen } from '../common/debug';
 import { Effects, drawSparkles, rand } from '../common/effects';
 import { Hands, playerUnit } from '../common/hands';
 import type { Game, GameEnv } from '../Game';
@@ -254,7 +255,7 @@ export class BubblesGame implements Game {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
-    this.hands.render(ctx, view, now, px, (p) => this.unit(p));
+    if (this.env.settings.showHandMarkers) this.hands.render(ctx, view, now, px, (p) => this.unit(p));
 
     for (const b of this.bubbles) {
       const p = this.env.players[b.owner];
@@ -271,5 +272,13 @@ export class BubblesGame implements Game {
 
     ctx.restore();
     this.fx.render(ctx, view, now, px);
+
+    if (this.env.settings.debugHitboxes) {
+      // Mão e bolha se encostando = estoura.
+      const pen = new HitboxPen(ctx, view);
+      for (const b of this.bubbles) if (b.r > 0) pen.circle(b.x, b.y, b.r);
+      this.hands.renderHitboxes(pen, (p) => this.unit(p));
+      pen.done();
+    }
   }
 }

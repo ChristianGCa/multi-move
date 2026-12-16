@@ -1,6 +1,7 @@
 import type { Viewport } from '../../core/viewport';
 import { LM, type Body, type Vec } from '../../pose/body';
 import type { Player } from '../../pose/tracking';
+import type { HitboxPen } from './debug';
 
 /** Raio da hitbox da mão, em SW (uma mão de criança tem uns 0,25 SW de largura: já sobra margem). */
 export const HAND_R = 0.2;
@@ -81,6 +82,13 @@ export class Hands {
       if (d <= reach) out.push(side);
     });
     return out;
+  }
+
+  /** Áreas de colisão das mãos (depuração). */
+  renderHitboxes(pen: HitboxPen, unit: (p: Player) => number): void {
+    this.players.forEach((p, i) => {
+      for (const h of this.of[i]) if (h.pos) pen.circle(h.pos.x, h.pos.y, HAND_R * unit(p));
+    });
   }
 
   /** Círculo tracejado onde a mão "pega" (ajuda muito no modo personagens). */

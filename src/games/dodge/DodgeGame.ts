@@ -1,21 +1,24 @@
 import { PIXEL_HEIGHT } from '../../avatar/pixelLayer';
 import type { Viewport } from '../../core/viewport';
-import { LM, type Body } from '../../pose/body';
-import type { Box } from '../../pose/calibration';
+import type { Head } from '../../pose/head';
 import type { Player } from '../../pose/tracking';
 import type { Difficulty } from '../../settings';
 import { palette } from '../../theme/palette';
 import { drawBanner } from '../../ui/hud';
+import { HitboxPen } from '../common/debug';
 import { Effects, drawSparkles, rand } from '../common/effects';
 import { Hands, playerUnit } from '../common/hands';
 import type { Game, GameEnv } from '../Game';
+import { Bonks } from './bonk';
 import { blockSprite, starSprite } from './sprites';
 
 // Todas as medidas em SW (shoulderWidth do jogador), PRD §5.2.
 
-/** Hitbox do jogador: do nariz até isso acima, e a largura dos ombros mais essa margem de cada lado. */
-const HEAD_ABOVE_NOSE = 0.8;
-const SIDE_MARGIN = 0.1;
+/**
+ * Hitbox do jogador: um círculo do tamanho da cabeça (o raio estável do
+ * HeadTracker, que só muda com a distância). Os ombros não contam.
+ */
+const HEAD_HIT_SCALE = 1;
 /** Lado do bloco desenhado e fração dele que conta na colisão (menor: em dúvida, a criança escapa). */
 const BLOCK_SIZE = 0.7;
 const BLOCK_HITBOX = 0.7;
@@ -89,24 +92,16 @@ interface PlayerState {
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** Círculo cruzando um quadrado (centro e metade do lado). */
+const circleHitsSquare = (c: Head, sx: number, sy: number, half: number) => {
+  const dx = Math.max(Math.abs(c.x - sx) - half, 0);
+  const dy = Math.max(Math.abs(c.y - sy) - half, 0);
+  return dx * dx + dy * dy < c.r * c.r;
+};
 
-/** Retângulo da cabeça e dos ombros (PRD §5.2), ou null se não dá para saber onde está a cabeça. */
-export function headBox(body: Body, u: number): Box | null {
-  const nose = body[LM.nose];
-  const ls = body[LM.leftShoulder];
-  const rs = body[LM.rightShoulder];
-  const noseOk = nose.v >= 0.3;
-  const shouldersOk = ls.v >= 0.3 && rs.v >= 0.3;
-  if (shouldersOk) {
-    const left = Math.min(ls.x, rs.x) - SIDE_MARGIN * u;
-    const right = Math.max(ls.x, rs.x) + SIDE_MARGIN * u;
-    const noseY = noseOk ? nose.y : Math.min(ls.y, rs.y) - 0.6 * u;
-    const top = noseY - HEAD_ABOVE_NOSE * u;
-    return { x: left, y: top, w: right - left, h: Math.max(ls.y, rs.y) - top };
-  }
-  if (!noseOk) return null;
-  return { x: nose.x - 0.6 * u, y: nose.y - HEAD_ABOVE_NOSE * u, w: 1.2 * u, h: 1.4 * u };
+/** Cabeça do jogador como hitbox (null se não dá para saber onde ela está). */
+export function headHit(p: Player): Head | null {
+  return p.head ? { ...p.head, r: p.head.r * HEAD_HIT_SCALE } : null;
 }
 
 /**
@@ -119,6 +114,7 @@ export class DodgeGame implements Game {
   private blocks: Block[] = [];
   private stars: Star[] = [];
   private readonly fx = new Effects();
+  private readonly bonks = new Bonks();
   private readonly hands: Hands;
   private readonly state: PlayerState[];
   private readonly level: Level;
@@ -200,6 +196,7 @@ export class DodgeGame implements Game {
     this.blocks = this.blocks.filter((b) => !b.done);
     this.stars = this.stars.filter((s) => !s.done);
     this.fx.update(dt, now);
+    this.bonks.update(dt, now);
   }
 
   private spawnBlock(p: Player, i: number, now: number, progress: number): void {
@@ -210,12 +207,13 @@ export class DodgeGame implements Game {
     const [l, r] = this.lane(p);
     const minX = l + size / 2;
     const maxX = Math.max(minX, r - size / 2);
-    const head = p.body ? headBox(p.body, u) : null;
+    const head = headHit(p);
     const clamp = (x: number) => Math.max(minX, Math.min(maxX, x));
     // Metade das vezes, mira onde a criança está (senão ela nem precisaria se mexer).
-    const first = head && Math.random() < 0.5 ? head.x + head.w / 2 + rand(-0.4, 0.4) * u : rand(minX, maxX);
+    const first = head && Math.random() < 0.5 ? head.x + rand(-0.4, 0.4) * u : rand(minX, maxX);
     const candidates = [first, ...Array.from({ length: 8 }, () => rand(minX, maxX))].map(clamp);
-    const x = candidates.find((c) => this.leavesEscape(i, c, size, head, u, l, r));
+    const speed = (lerp(lv.speed[0], lv.speed[1], progress) * u) / 1000;
+    const x = candidates.find((c) => this.leavesEscape(i, c, size, speed, head, u, l, r, now));
     if (x === undefined) {
       // Sem posição justa agora: tenta de novo daqui a pouco.
       this.nextBlock[i] = now + RETRY_MS;
@@ -227,7 +225,7 @@ export class DodgeGame implements Game {
       x,
       y: vis.y - size / 2,
       size,
-      speed: (lerp(lv.speed[0], lv.speed[1], progress) * u) / 1000,
+      speed,
       fallAt: now + lv.warnMs,
       warnMs: lv.warnMs,
       done: false,
@@ -241,33 +239,48 @@ export class DodgeGame implements Game {
   }
 
   /**
-   * Justiça (PRD §5.2, colisão justa): com um bloco novo em `x`, ainda sobra
-   * um lugar livre para a cabeça, que dá para alcançar andando devagar
-   * durante o aviso? Conta todos os blocos que ainda não passaram da cabeça.
+   * Justiça (PRD §5.2, colisão justa): com um bloco novo em `x`, a criança
+   * ainda consegue sair de baixo de tudo andando devagar, antes de cada bloco
+   * chegar na cabeça? Cada bloco tem o seu tempo até o impacto (os que já
+   * estão caindo dão menos tempo que o novo).
    */
-  private leavesEscape(i: number, x: number, size: number, head: Box | null, u: number, l: number, r: number): boolean {
-    const hw = head ? head.w : 1.2 * u;
-    const headBottom = head ? head.y + head.h : Infinity;
+  private leavesEscape(i: number, x: number, size: number, speed: number, head: Head | null, u: number, l: number, r: number, now: number): boolean {
+    const hw = head ? 2 * head.r : 0.7 * u;
+    const headTop = head ? head.y - head.r : this.env.visible().y;
+    const headBottom = head ? head.y + head.r : Infinity;
     const lo = l + hw / 2;
     const hi = Math.max(lo, r - hw / 2);
-    const blocked = [...this.blocks.filter((b) => b.owner === i && !b.done && b.y - b.size / 2 < headBottom), { x, size }]
+    const vis = this.env.visible();
+    const fresh = { x, y: vis.y - size / 2, size, speed, fallAt: now + this.level.warnMs };
+    // Trecho onde o centro da cabeça é atingido por cada bloco, e em quanto tempo.
+    const spans = [...this.blocks.filter((b) => b.owner === i && !b.done && b.y - b.size / 2 < headBottom), fresh]
       .map((b) => {
         const half = (hw + b.size * BLOCK_HITBOX) / 2 + ESCAPE_MARGIN * u;
-        return [b.x - half, b.x + half] as const;
+        const fall = Math.max(0, headTop - (b.y + (b.size * BLOCK_HITBOX) / 2)) / b.speed;
+        return { a: b.x - half, b: b.x + half, t: Math.max(0, b.fallAt - now) + fall };
       })
-      .sort((a, b) => a[0] - b[0]);
-    const cx = head ? head.x + head.w / 2 : (l + r) / 2;
-    const reach = (KID_SPEED * u * this.level.warnMs) / 1000;
-    // Varre os trechos livres de [lo, hi] e vê se algum fica ao alcance.
-    let cursor = lo;
-    const free: [number, number][] = [];
-    for (const [a, b] of blocked) {
-      if (a > cursor) free.push([cursor, Math.min(a, hi)]);
-      cursor = Math.max(cursor, b);
-      if (cursor >= hi) break;
+      .sort((p, q) => p.a - q.a);
+    // Junta trechos que se tocam: sair de um deles exige sair de todos.
+    const merged: { a: number; b: number; t: number }[] = [];
+    for (const sp of spans) {
+      const last = merged[merged.length - 1];
+      if (last && sp.a <= last.b) {
+        last.b = Math.max(last.b, sp.b);
+        last.t = Math.min(last.t, sp.t);
+      } else merged.push({ ...sp });
     }
-    if (cursor < hi) free.push([cursor, hi]);
-    return free.some(([a, b]) => b - a >= ESCAPE_MIN_GAP * u && a <= cx + reach && b >= cx - reach);
+    const cx = head ? head.x : (l + r) / 2;
+    const zone = merged.find((m) => cx > m.a && cx < m.b);
+    if (!zone) return true; // já está num lugar livre
+    const minGap = ESCAPE_MIN_GAP * u;
+    const speedPx = (KID_SPEED * u) / 1000;
+    const idx = merged.indexOf(zone);
+    // Saída pela esquerda: precisa de espaço livre antes do trecho e de tempo para chegar.
+    const leftRoom = zone.a - Math.max(lo, idx > 0 ? merged[idx - 1].b : lo);
+    const rightRoom = Math.min(hi, idx < merged.length - 1 ? merged[idx + 1].a : hi) - zone.b;
+    const left = zone.a > lo && leftRoom >= minGap && (cx - zone.a) / speedPx <= zone.t;
+    const right = zone.b < hi && rightRoom >= minGap && (zone.b - cx) / speedPx <= zone.t;
+    return left || right;
   }
 
   private spawnStar(p: Player, i: number, now: number): void {
@@ -322,22 +335,25 @@ export class DodgeGame implements Game {
   private collide(p: Player, i: number, now: number): void {
     const st = this.state[i];
     const u = this.unit(p);
-    const head = p.body && p.isPresent(now) ? headBox(p.body, u) : null;
+    const head = p.isPresent(now) ? headHit(p) : null;
     const px = this.pixel;
 
-    // Blocos: só a cabeça e os ombros contam.
+    // Blocos: só a cabeça conta.
     if (head && now >= st.invincibleUntil) {
       for (const b of this.blocks) {
         if (b.owner !== i || b.done || now < b.fallAt) continue;
         const hs = (b.size * BLOCK_HITBOX) / 2;
-        if (!overlap(head, { x: b.x - hs, y: b.y - hs, w: hs * 2, h: hs * 2 })) continue;
+        if (!circleHitsSquare(head, b.x, b.y, hs)) continue;
         b.done = true;
         this.scores[i] = Math.max(0, this.scores[i] - HIT_PENALTY);
         st.invincibleUntil = now + INVINCIBLE_MS;
         st.safeSince = now + INVINCIBLE_MS;
         this.env.sfx.bonk();
-        this.fx.burst(b.x, b.y, b.size / 2, palette.stone, 14, u, px, now);
-        this.fx.text(head.x + head.w / 2, head.y, `-${HIT_PENALTY}`, palette.ember, now, true);
+        this.env.sfx.dizzy();
+        // O bloco quica na cabeça (animação em bonk.ts) e solta umas lasquinhas.
+        this.bonks.hit(i, now, INVINCIBLE_MS, b, head, u);
+        this.fx.burst(b.x, head.y - head.r, b.size / 3, palette.stone, 6, u, px, now, 0.7);
+        this.fx.text(head.x + (b.x < head.x ? 0.7 : -0.7) * u, head.y - head.r, `-${HIT_PENALTY}`, palette.ember, now, true);
         break;
       }
     }
@@ -346,7 +362,7 @@ export class DodgeGame implements Game {
     for (const s of this.stars) {
       if (s.owner !== i || s.done) continue;
       const byHead =
-        head && s.x > head.x - s.r && s.x < head.x + head.w + s.r && s.y > head.y - s.r && s.y < head.y + head.h + s.r;
+        head && Math.hypot(s.x - head.x, s.y - head.y) < head.r + s.r;
       const byHand = this.hands.touching(i, s, s.r, u).length > 0;
       if (!byHead && !byHand) continue;
       s.done = true;
@@ -363,7 +379,7 @@ export class DodgeGame implements Game {
       st.safeSince = now;
       this.scores[i] += 1;
       this.env.sfx.bonus();
-      this.fx.text(head.x + head.w / 2, head.y - 0.2 * u, '+1', p.color, now);
+      this.fx.text(head.x, head.y - head.r - 0.2 * u, '+1', p.color, now);
     }
   }
 
@@ -414,6 +430,7 @@ export class DodgeGame implements Game {
       const size = n * px;
       ctx.drawImage(blockSprite(n), snap(s.x - size / 2), snap(s.y - size / 2), size, size);
     }
+    this.bonks.renderDebris(ctx, view, now, px, blockSprite);
 
     for (const st of this.stars) {
       const s = view.frameToScreen(st.x, st.y);
@@ -426,35 +443,33 @@ export class DodgeGame implements Game {
       if (st.big) drawSparkles(ctx, s.x, s.y, size / 2, px, now);
     }
 
-    this.hands.render(ctx, view, now, px, (p) => this.unit(p));
+    if (this.env.settings.showHandMarkers) this.hands.render(ctx, view, now, px, (p) => this.unit(p));
 
-    // Atingido: contorno piscando e estrelinhas girando em volta da cabeça.
-    players.forEach((p, i) => {
-      const st = this.state[i];
-      if (now >= st.invincibleUntil || !p.body) return;
-      const head = headBox(p.body, this.unit(p));
-      if (!head) return;
-      const a = view.frameToScreen(head.x, head.y);
-      const w = head.w * view.scale;
-      if (Math.floor(now / 100) % 2 === 0) {
-        ctx.strokeStyle = palette.ember;
-        ctx.lineWidth = px * 2;
-        ctx.strokeRect(snap(a.x), snap(a.y), snap(w), snap(head.h * view.scale));
-      }
-      const cx = a.x + w / 2;
-      const cy = a.y;
-      ctx.fillStyle = palette.sun;
-      for (let k = 0; k < 3; k++) {
-        const ang = now / 160 + (k * Math.PI * 2) / 3;
-        const sx = snap(cx + Math.cos(ang) * w * 0.4);
-        const sy = snap(cy + Math.sin(ang) * w * 0.12);
-        ctx.fillRect(sx - px, sy, px * 3, px);
-        ctx.fillRect(sx, sy - px, px, px * 3);
-      }
+    // Atingido: POW!, galo e estrelinhas de tontura, acompanhando a cabeça.
+    this.bonks.render(ctx, view, now, px, (i) => {
+      const head = players[i].head;
+      return head ? { head, unit: this.unit(players[i]) } : null;
     });
 
     ctx.restore();
     this.fx.render(ctx, view, now, px);
+
+    if (this.env.settings.debugHitboxes) {
+      // Bloco encostando no círculo da cabeça = batida; estrela encostando na cabeça ou numa mão = ponto.
+      const pen = new HitboxPen(ctx, view);
+      players.forEach((p) => {
+        const head = headHit(p);
+        if (head) pen.circle(head.x, head.y, head.r);
+      });
+      for (const b of this.blocks) {
+        if (now < b.fallAt) continue;
+        const hs = (b.size * BLOCK_HITBOX) / 2;
+        pen.rect({ x: b.x - hs, y: b.y - hs, w: hs * 2, h: hs * 2 });
+      }
+      for (const st of this.stars) pen.circle(st.x, st.y, st.r);
+      this.hands.renderHitboxes(pen, (p) => this.unit(p));
+      pen.done();
+    }
 
     const crossed = players.find((p) => this.state[p.index].crossed);
     if (crossed) drawBanner(ctx, 'sides', `Jogador ${crossed.index + 1}, volte para o seu lado!`, crossed.color);

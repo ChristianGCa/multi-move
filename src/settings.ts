@@ -12,13 +12,26 @@ export interface Settings {
   /** 0–100. */
   volume: number;
   voice: boolean;
+  /** Botão de mudo: cala música, efeitos e voz. */
+  muted: boolean;
   /** deviceId da câmera; vazio = padrão do sistema. */
   cameraId: string;
   mirror: boolean;
   crtFrame: boolean;
   retroCameraFilter: boolean;
   modelQuality: ModelQuality;
+  /** Depuração: desenha os landmarks de cada jogador. */
   debugSkeleton: boolean;
+  /** Depuração: painel técnico (fps, detector, jogadores). */
+  debugPanel: boolean;
+  /** Depuração: áreas de colisão dos minijogos (mãos, cabeça, bolhas, blocos, estrelas). */
+  debugHitboxes: boolean;
+  /** Fundo: a imagem da câmera ou o cenário. Desligado, fica só o fundo escuro. */
+  showBackground: boolean;
+  /** Personagens 3D no modo personagens. */
+  showCharacters: boolean;
+  /** Círculos tracejados onde as mãos "pegam" nos minijogos. */
+  showHandMarkers: boolean;
   /** O que aparece na tela: a imagem da câmera ou personagens no lugar das crianças. */
   view: 'camera' | 'avatar';
   /** Personagem de cada jogador no modo personagens. */
@@ -36,12 +49,18 @@ export const DEFAULTS: Readonly<Settings> = {
   twoPlayerMode: 'coop',
   volume: 70,
   voice: true,
+  muted: false,
   cameraId: '',
   mirror: true,
   crtFrame: true,
   retroCameraFilter: false,
   modelQuality: 'lite',
   debugSkeleton: false,
+  debugPanel: false,
+  debugHitboxes: false,
+  showBackground: true,
+  showCharacters: true,
+  showHandMarkers: true,
   view: 'camera',
   characters: ['dog', 'chicken'],
   players: 1,
@@ -62,12 +81,19 @@ function sanitize(raw: Partial<Record<keyof Settings, unknown>>): Settings {
     twoPlayerMode: oneOf(raw.twoPlayerMode, ['coop', 'versus'] as const, d.twoPlayerMode),
     volume: typeof raw.volume === 'number' ? Math.max(0, Math.min(100, Math.round(raw.volume))) : d.volume,
     voice: bool(raw.voice, d.voice),
+    muted: bool(raw.muted, d.muted),
     cameraId: typeof raw.cameraId === 'string' ? raw.cameraId : d.cameraId,
     mirror: bool(raw.mirror, d.mirror),
     crtFrame: bool(raw.crtFrame, d.crtFrame),
     retroCameraFilter: bool(raw.retroCameraFilter, d.retroCameraFilter),
     modelQuality: oneOf(raw.modelQuality, ['lite', 'full'] as const, d.modelQuality),
     debugSkeleton: bool(raw.debugSkeleton, d.debugSkeleton),
+    // Antes o painel ligava junto com o esqueleto: quem já usava continua vendo.
+    debugPanel: bool(raw.debugPanel, bool(raw.debugSkeleton, d.debugPanel)),
+    debugHitboxes: bool(raw.debugHitboxes, d.debugHitboxes),
+    showBackground: bool(raw.showBackground, d.showBackground),
+    showCharacters: bool(raw.showCharacters, d.showCharacters),
+    showHandMarkers: bool(raw.showHandMarkers, d.showHandMarkers),
     view: oneOf(raw.view, ['camera', 'avatar'] as const, d.view),
     characters: [oneOf(chars[0], characterIds, d.characters[0]), oneOf(chars[1], characterIds, d.characters[1])],
     players: oneOf(raw.players, [1, 2] as const, d.players),
