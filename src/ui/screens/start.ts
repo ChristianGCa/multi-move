@@ -2,7 +2,7 @@ import type { App } from '../../core/app';
 import type { Screen } from '../../core/screen';
 import { byId } from '../dom';
 
-/** Início (PRD §4.1): logo, Jogar e engrenagem. A câmera só é pedida ao clicar em Jogar. */
+/** Início (PRD §4.1): logo, Jogar e engrenagem. A câmera só liga ao clicar em Jogar e desliga ao voltar para cá. */
 export class StartScreen implements Screen {
   readonly el = byId('screen-start');
   readonly needsCamera = false;
@@ -12,6 +12,10 @@ export class StartScreen implements Screen {
   constructor(private readonly app: App) {
     byId('start-play').addEventListener('click', () => void this.play());
     byId('start-settings').addEventListener('click', () => app.go('settings'));
+  }
+
+  enter(): void {
+    this.app.stopCamera();
   }
 
   private async play(): Promise<void> {

@@ -1,7 +1,7 @@
 /** Para onde vai um som: efeitos ou música (cada um com o seu volume). */
 export type Bus = 'sfx' | 'music';
 
-/** Volume da música em relação aos efeitos: fica no fundo, sem cobrir a voz. */
+/** Volume da música em relação aos efeitos: fica no fundo, sem cobrir os avisos. */
 const MUSIC_LEVEL = 0.45;
 
 /**
@@ -104,6 +104,23 @@ export class Sfx {
   /** Mão chegou num botão (gesto). */
   hover(): void {
     this.tone(660, 700, 40, 'triangle', 0.1);
+  }
+
+  private lastHint = -Infinity;
+
+  /** "Olhe a tela": apareceu um aviso ou uma instrução nova (pli-plim). Não repete em seguida. */
+  hint(): void {
+    const now = this.time;
+    if (now === null || now - this.lastHint < 1.5) return;
+    this.lastHint = now;
+    this.tone(880, 880, 90, 'triangle', 0.2);
+    this.tone(1175, 1175, 180, 'triangle', 0.2, 110);
+  }
+
+  /** Algo deu errado (câmera, detector): duas notas descendo, sem assustar. */
+  problem(): void {
+    this.tone(523, 523, 160, 'triangle', 0.22);
+    this.tone(392, 392, 320, 'triangle', 0.22, 180);
   }
 
   /** Escolheu (clique ou gesto). */

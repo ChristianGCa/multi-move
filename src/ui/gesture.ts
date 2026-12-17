@@ -3,6 +3,7 @@ import { LM, type Body, type Vec } from '../pose/body';
 import type { Player } from '../pose/tracking';
 import { palette } from '../theme/palette';
 import { drawProgressRing } from './hud';
+import { drawIcon } from './icons';
 
 /** Tempo com a mão parada sobre um botão para escolher (PRD §4.4). */
 export const DWELL_MS = 1500;
@@ -38,9 +39,11 @@ interface Dwell {
   ms: number;
   /** Desde quando só uma mão está em cima (para pedir a outra). */
   oneHandSince: number | null;
+  /** Já está pedindo a outra mão. */
+  asking: boolean;
 }
 
-/** Uma mão só em cima por tanto tempo: a voz pede a outra. */
+/** Uma mão só em cima por tanto tempo: aparece o pedido da outra. */
 const ONE_HAND_HINT_MS = 900;
 
 /**
@@ -54,7 +57,7 @@ export class GesturePointer {
   private cursors = new Map<string, Cursor>();
   private dwell = new Map<number, Dwell>();
   private cooldownUntil = 0;
-  /** Uma mão chegou num alvo (som e voz com o nome dele). */
+  /** Uma mão chegou num alvo (som). */
   onEnter: ((el: HTMLElement) => void) | null = null;
   /** Só uma mão em cima há um tempo: pedir as duas. */
   onOneHand: (() => void) | null = null;
@@ -117,7 +120,7 @@ export class GesturePointer {
       const l = this.cursors.get(`${p.index}:0`)?.target ?? null;
       const r = this.cursors.get(`${p.index}:1`)?.target ?? null;
       const both = l && l === r ? l : null;
-      const d = this.dwell.get(p.index) ?? { target: null, ms: 0, oneHandSince: null };
+      const d = this.dwell.get(p.index) ?? { target: null, ms: 0, oneHandSince: null, asking: false };
       if (both !== d.target) {
         d.target = both;
         d.ms = 0;
@@ -126,7 +129,9 @@ export class GesturePointer {
       }
       const oneHand = !both && (l || r) && active;
       d.oneHandSince = oneHand ? (d.oneHandSince ?? now) : null;
-      if (d.oneHandSince !== null && now - d.oneHandSince > ONE_HAND_HINT_MS) this.onOneHand?.();
+      const asking = d.oneHandSince !== null && now - d.oneHandSince > ONE_HAND_HINT_MS;
+      if (asking && !d.asking) this.onOneHand?.();
+      d.asking = asking;
       this.dwell.set(p.index, d);
     }
 
@@ -164,6 +169,17 @@ export class GesturePointer {
       ctx.restore();
       const d = this.dwell.get(c.player);
       if (c.target && d && d.target === c.target && d.ms > 0) drawProgressRing(ctx, c.x, c.y, r * 1.6, d.ms / DWELL_MS, c.color);
+      // Uma mão só: duas mãozinhas acima do cursor pedem a outra, sem precisar ler.
+      if (c.target && d?.asking) {
+        const size = r * 2.6;
+        const y = Math.max(size, c.y - r * 3.2);
+        ctx.save();
+        ctx.fillStyle = 'rgba(26, 18, 38, 0.85)';
+        ctx.fillRect(c.x - size * 1.2, y - size * 0.65, size * 2.4, size * 1.3);
+        ctx.restore();
+        drawIcon(ctx, 'hand', c.x - size * 0.55, y, size, c.color);
+        drawIcon(ctx, 'hand', c.x + size * 0.55, y, size, c.color);
+      }
     }
   }
 

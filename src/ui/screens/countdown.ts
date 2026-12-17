@@ -9,15 +9,14 @@ import { drawIcon } from '../icons';
 const INTRO_MS = 3000;
 const STEP_MS = 1000;
 const STEPS = ['3', '2', '1', 'JÁ!'];
-const SPOKEN = ['Três', 'Dois', 'Um', 'Já!'];
 
-/** Contagem 3-2-1 (PRD §4): explica o jogo com ícone e voz e conta em voz alta. */
+/** Contagem 3-2-1 (PRD §4): explica o jogo com ícone e texto e conta com bipes. */
 export class CountdownScreen implements Screen {
   readonly needsCamera = true;
-  /** Silêncio na contagem: só os bipes e a voz. */
+  /** Silêncio na contagem: só os bipes. */
   readonly music = null;
   private started = 0;
-  private spoken = -1;
+  private lastStep = -1;
 
   constructor(private readonly app: App) {}
 
@@ -28,8 +27,7 @@ export class CountdownScreen implements Screen {
       return;
     }
     this.started = now;
-    this.spoken = -1;
-    this.app.voice.say(`${games[id].name.replace(/!$/, '')}! ${games[id].intro}`);
+    this.lastStep = -1;
   }
 
   update(_dt: number, now: number): void {
@@ -38,9 +36,8 @@ export class CountdownScreen implements Screen {
       this.app.go('match');
       return;
     }
-    if (step >= 0 && step !== this.spoken) {
-      this.spoken = step;
-      this.app.voice.say(SPOKEN[step]);
+    if (step >= 0 && step !== this.lastStep) {
+      this.lastStep = step;
       this.app.sfx.count(step === STEPS.length - 1);
     }
   }

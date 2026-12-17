@@ -50,7 +50,6 @@ export class MatchScreen implements Screen {
       frame: this.app.frameSize,
       visible: () => this.app.view.visibleFrame(this.app.canvas.width, this.app.canvas.height),
       settings: s,
-      voice: this.app.voice,
       sfx: this.app.sfx,
       music: (on) => {
         this.musicOn = on;
@@ -95,13 +94,10 @@ export class MatchScreen implements Screen {
       this.allBackSince = null;
     }
     if (this.autoPaused) {
-      const text = players.length === 2 && lost ? `Jogador ${lost.index + 1}, volte para o seu lugar!` : 'Volte para o seu lugar!';
-      if (lost) this.app.voice.say(text, { key: 'lost', cooldownMs: 6000 });
       if (players.every((p) => p.isPresent(now))) {
         this.allBackSince ??= now;
         if (now - this.allBackSince > RESUME_MS) {
           this.setPaused(false, true);
-          this.app.voice.say('Continuando!');
         }
       } else {
         this.allBackSince = null;
@@ -123,7 +119,6 @@ export class MatchScreen implements Screen {
     if (this.elapsed >= this.duration) {
       this.app.session.scores = [...this.game.scores];
       this.app.sfx.whistle();
-      this.app.voice.say('Acabou!');
       this.app.go('result');
     }
   }
@@ -184,7 +179,6 @@ export class MatchScreen implements Screen {
   onKey(e: KeyboardEvent): boolean {
     if (e.key === ' ' || e.key.toLowerCase() === 'p') {
       this.setPaused(!this.paused, false);
-      if (this.paused) this.app.voice.say('Pausado.');
       return true;
     }
     return false;

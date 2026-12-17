@@ -19,7 +19,6 @@ import { LuminanceMeter } from './luminance';
 import { CAMERA_LOST, checkBrowser, describeProblem, DETECTOR_STOPPED, ProblemError, type Problem } from './problems';
 import type { Screen, ScreenId } from './screen';
 import { Viewport } from './viewport';
-import { Voice } from './voice';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -35,6 +34,8 @@ const AVATAR_MAX_HEIGHT = 900;
 const GESTURE_GRACE_MS = 1500;
 /** Tantos quadros seguidos com erro: o detector quebrou (o navegador perdeu o WebGL, por exemplo). */
 const MAX_DETECT_FAILURES = 15;
+/** Aba escondida por esse tempo: desliga a câmera. (Uma olhada rápida em outra janela não desliga.) */
+const HIDDEN_CAMERA_OFF_MS = 10000;
 /** Altura da miniatura usada pelo filtro retrô da câmera. */
 const RETRO_CAMERA_H = 120;
 
@@ -45,7 +46,7 @@ export interface Session {
 }
 
 /**
- * Junta tudo o que as telas compartilham: câmera, detector, jogadores, voz,
+ * Junta tudo o que as telas compartilham: câmera, detector, jogadores, som,
  * configurações e o fundo (câmera ou personagens). Também é a máquina de telas.
  */
 export class App {
@@ -56,7 +57,6 @@ export class App {
   private readonly overlayCtx = this.overlay.getContext('2d')!;
   readonly video = document.createElement('video');
   readonly view = new Viewport();
-  readonly voice = new Voice();
   readonly sfx = new Sfx();
   readonly music = new Music(this.sfx);
   readonly luminance = new LuminanceMeter();
@@ -107,15 +107,11 @@ export class App {
       { capture: true },
     );
     this.muteBtn.addEventListener('click', () => this.toggleMute());
-    // Mão chegou num botão: som e o nome dele falado (para quem ainda não lê).
-    this.pointer.onEnter = (el) => {
-      this.sfx.hover();
-      const say = el.dataset.say;
-      if (say) this.voice.say(say, { key: `hover:${say}`, cooldownMs: 2500 });
-    };
-    this.pointer.onOneHand = () => this.voice.say('Coloque as duas mãos!', { key: 'two-hands', cooldownMs: 6000, interrupt: false });
+    this.pointer.onEnter = () => this.sfx.hover();
+    this.pointer.onOneHand = () => this.sfx.hint();
     $('retry-btn').addEventListener('click', () => this.answerProblem(true));
     $('home-btn').addEventListener('click', () => this.answerProblem(false));
+    document.addEventListener('visibilitychange', () => this.onVisibility());
     this.resize();
   }
 
@@ -156,14 +152,11 @@ export class App {
     this.applySettings();
   }
 
-  /** Aplica o que muda na hora (voz, espelho, moldura, suavização). */
+  /** Aplica o que muda na hora (som, espelho, moldura, suavização). */
   private applySettings(): void {
     const s = this.settings;
-    this.voice.enabled = s.voice && !s.muted;
-    this.voice.volume = s.volume / 100;
     this.sfx.volume = s.volume / 100;
     this.sfx.muted = s.muted;
-    if (!this.voice.enabled) this.voice.cancel();
     this.muteBtn.replaceChildren(iconElement(s.muted ? 'mute' : 'sound', 32, '#1a1226'));
     this.muteBtn.setAttribute('aria-pressed', String(s.muted));
     this.muteBtn.setAttribute('aria-label', s.muted ? 'Ligar o som (M)' : 'Tirar o som (M)');
@@ -173,7 +166,7 @@ export class App {
     if (this.tracker) this.tracker.smoothing = s.smoothing;
   }
 
-  /** Botão de mudo (ou tecla M): cala música, efeitos e voz. */
+  /** Botão de mudo (ou tecla M): cala música e efeitos. */
   toggleMute(): void {
     this.settings.muted = !this.settings.muted;
     this.saveSettings();
@@ -219,14 +212,14 @@ export class App {
     this.focusBefore = null;
   }
 
-  /** Explica um erro com ícone, texto e voz. Resolve true em "Tentar de novo" e false em "Início". */
+  /** Explica um erro com ícone, texto e som. Resolve true em "Tentar de novo" e false em "Início". */
   private showProblem(problem: Problem): Promise<boolean> {
     // Dois erros ao mesmo tempo: a mesma resposta vale para os dois.
     if (this.problem) return this.problem.answer;
     this.openMessage(problem.icon, problem.title, problem.text);
     $('message-actions').hidden = false;
     $('retry-btn').focus({ preventScroll: true });
-    this.voice.say(`${problem.title} Chame um adulto para ajudar.`);
+    this.sfx.problem();
     let resolve!: (retry: boolean) => void;
     const answer = new Promise<boolean>((r) => (resolve = r));
     this.problem = { answer, resolve };
@@ -237,21 +230,47 @@ export class App {
     const p = this.problem;
     if (!p) return;
     this.problem = null;
-    this.voice.cancel();
     this.hideMessage();
     p.resolve(retry);
   }
 
   /** Desiste depois de um erro: desliga tudo e volta ao início, onde "Jogar" recomeça do zero. */
   private goHome(): void {
-    this.cameraReady = false;
-    closeCamera(this.video);
+    this.stopCamera();
     this.detector?.close();
     this.detector = null;
     if (this.currentId !== 'start') this.go('start');
   }
 
   // ---------- Câmera, detector e jogadores ----------
+
+  /** Desliga a câmera (a luzinha apaga). O detector continua carregado: reabrir é rápido. */
+  stopCamera(): void {
+    this.cameraReady = false;
+    this.suspended = false;
+    closeCamera(this.video);
+  }
+
+  /** Câmera desligada porque a aba ficou escondida; religa quando ela voltar. */
+  private suspended = false;
+  private hiddenTimer: number | undefined;
+
+  /** Aba escondida ou janela minimizada por um tempo: ninguém está jogando, então a câmera desliga. */
+  private onVisibility(): void {
+    window.clearTimeout(this.hiddenTimer);
+    if (document.hidden) {
+      this.hiddenTimer = window.setTimeout(() => {
+        // Abrindo a câmera ou com um erro na tela: confere de novo depois.
+        if (this.opening || this.blocked) return this.onVisibility();
+        if (!this.cameraReady) return;
+        this.stopCamera();
+        this.suspended = true;
+      }, HIDDEN_CAMERA_OFF_MS);
+    } else if (this.suspended) {
+      this.suspended = false;
+      void this.reopenCamera();
+    }
+  }
 
   private opening: Promise<boolean> | null = null;
   /** Câmera para a qual os jogadores atuais foram calibrados. */
@@ -331,6 +350,11 @@ export class App {
     // Nessas telas a câmera não faz falta: reabre quando clicarem em Jogar.
     if (this.currentId === 'start' || this.currentId === 'settings') return;
     if (!(await this.showProblem(CAMERA_LOST))) return this.goHome();
+    await this.reopenCamera();
+  }
+
+  /** Religa a câmera no meio do jogo e continua de onde parou. */
+  private async reopenCamera(): Promise<void> {
     const before = this.tracker;
     if (!(await this.ensureCamera())) return;
     // Voltou outra câmera: as medidas antigas não valem mais.

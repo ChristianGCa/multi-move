@@ -1,7 +1,7 @@
 # MultiMove — Especificação do Produto (PRD)
 
 > Documento-fonte para gerar o jogo com Claude Code.
-> Versão 0.7 — 2026-12-17 (minijogos Estátua! e Imite!)
+> Versão 0.8 — 2026-12-17 (sem voz: só sons sintetizados)
 
 ## 1. Visão
 
@@ -20,8 +20,9 @@ com o **corpo inteiro** na frente da webcam do computador. Usado **em casa**
 
 ## 2. Princípios de design (valem para tudo)
 
-1. **Não depender de leitura.** Toda instrução tem ícone ou animação e voz
-   (Web Speech API, `pt-BR`). O texto é apoio para o adulto.
+1. **Não depender de leitura.** Toda instrução tem ícone ou animação, e um
+   som sintetizado chama a atenção para os avisos. O texto é apoio para o
+   adulto. Sem voz: a Web Speech API pode mandar o texto para servidores.
 2. **Sem game over.** Errar tira pontos ou atordoa por um instante. A partida
    sempre termina com uma tela de comemoração.
 3. **Rodadas curtas:** 60 s por padrão (configurável: 45, 60 ou 90).
@@ -65,7 +66,9 @@ Início ──► Jogadores (1 ou 2) ──► Calibração ──► Escolha do
 - Logo, botão **Jogar** e ícone de engrenagem (configurações).
 - Aviso curto: "A câmera é usada só neste computador. Nenhuma imagem é enviada."
 - Aviso de segurança com ícone: "Deixe espaço livre em volta".
-- Pede permissão da câmera ao clicar em Jogar (não antes).
+- Pede permissão da câmera ao clicar em Jogar (não antes). A câmera desliga ao
+  voltar para o início e quando a aba fica escondida por mais de 10 s (religa
+  quando ela volta).
 
 ### 4.2 Jogadores
 - Dois botões grandes: 1 jogador / 2 jogadores.
@@ -73,14 +76,14 @@ Início ──► Jogadores (1 ou 2) ──► Calibração ──► Escolha do
 ### 4.3 Calibração
 - Câmera espelhada em tela cheia com **silhuetas tracejadas**: uma no centro
   (1P) ou uma em cada metade (2P).
-- Voz: "Fique dentro do desenho e levante os braços!"
+- Instrução: "Fique dentro do desenho e levante os braços!"
 - Passa quando cada jogador fica **1,5 s** com a pose de braços para cima,
   com ombros, cotovelos, pulsos e nariz visíveis e confiança acima de 0,6.
 - Mede e guarda, por jogador:
   - `shoulderWidth`: distância entre os ombros, a unidade de escala de tudo;
   - `reachBox`: área que as mãos alcançam (braços para cima e abertos);
   - `homeX`: posição horizontal de repouso.
-- Diagnósticos com ícone e voz:
+- Diagnósticos com ícone, texto e som de aviso:
   - **Muito perto** (ombros ocupam mais de 45% da largura): "Dê um passo para trás".
   - **Escuro** (luminância média baixa): "Acenda a luz".
   - **Ninguém detectado** por 5 s: dica com desenho da distância (~2 m).
@@ -93,7 +96,7 @@ Início ──► Jogadores (1 ou 2) ──► Calibração ──► Escolha do
 - Selecionáveis com mouse/teclado **e** com gesto: manter **as duas mãos** sobre
   o cartão por 1,5 s (anel de progresso em volta das mãos). Assim a criança
   escolhe sozinha, e um braço passando por cima não escolhe nada. Com uma mão só,
-  a voz pede "Coloque as duas mãos!".
+  aparecem duas mãozinhas acima do cursor, com um som de aviso.
 - Ao abrir cada tela, o gesto só vale depois de 1,5 s (tempo de ver e pensar).
 - Cartões médios (até ~300 px), centralizados e bem separados: cabem as duas
   mãos, mas não ocupam a tela. O vão entre eles é maior que a margem do gesto.
@@ -193,7 +196,7 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 ### 5.4 Imite!
 **Ideia:** aparece uma pose de braços, e a criança a copia.
 
-- A pose aparece num cartão com um boneco, é falada ("Mãos na cintura!") e os
+- A pose aparece num cartão com um boneco e o nome dela, e os
   braços pedidos são desenhados em volta do corpo da criança. Cada braço fica
   verde quando acerta.
 - **Acerto:** compara a direção do braço e do antebraço, não a posição; funciona
@@ -201,8 +204,8 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
   folga 1,5× maior, mas o cotovelo precisa estar dobrado.
 - **Pontos:** 2 por pose, +1 se for rápida. O tempo acabou com um braço certo:
   +1. Nada tira pontos.
-- **2 jogadores:** a mesma pose para os dois; se ambos acertam, "Juntos!" e +1
-  para cada um.
+- **2 jogadores:** a mesma pose para os dois; se ambos acertam, +1 para cada
+  um e uma fanfarra.
 - **Dificuldade:** o médio inclui poses com um braço diferente do outro, e o
   difícil, poses como espantalho, Egito e bule.
   | | Fácil | Médio | Difícil |
@@ -256,7 +259,7 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
   - Efeitos: gesto (mão chegou num botão, escolheu), contagem, jogador calibrado,
     acertos e erros dos minijogos, tique de relógio nos últimos 5 s, apito no fim,
     pontos subindo e cada estrela no resultado.
-  - Voz: ao passar a mão num botão, diz o nome dele; no resultado, explica os botões.
+  - Sem voz. Se um dia fizer falta, só com áudios gravados para o projeto.
 
 ### 7.1 Modo personagens
 
@@ -294,8 +297,7 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 | `roundSeconds` | 45 / 60 / 90 | 60 |
 | `twoPlayerMode` | cooperativo / competitivo | cooperativo |
 | `volume` | 0–100 | 70 |
-| `voice` | ligada / desligada | ligada |
-| `muted` | sim / não (botão de mudo: música, efeitos e voz) | não |
+| `muted` | sim / não (botão de mudo: música e efeitos) | não |
 | `cameraId` | lista de câmeras disponíveis | padrão do sistema |
 | `mirror` | sim / não | sim |
 | `view` | câmera / personagens | câmera |
@@ -327,7 +329,7 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
   ```
   src/
     main.ts
-    core/        loop, input (pose → jogadores), state machine de telas, audio, voice
+    core/        loop, input (pose → jogadores), state machine de telas, audio, music
     pose/        PoseLandmarker wrapper, one-euro filter, player tracking, calibration
     games/
       bubbles/
@@ -350,14 +352,14 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 - **Erros tratados com tela amigável:** câmera negada, câmera em uso por outro
   app, sem câmera, WebGL indisponível (o MediaPipe precisa dele mesmo na CPU),
   navegador não suportado, detector que não carrega ou para, e câmera
-  desconectada durante o jogo. Cada um tem ícone, voz ("Chame um adulto para
-  ajudar"), explicação para o adulto, "Tentar de novo" (continua de onde parou)
+  desconectada durante o jogo. Cada um tem ícone, som de
+  aviso, explicação para o adulto, "Tentar de novo" (continua de onde parou)
   e "Início".
 
 ## 10. Distribuição e código aberto
 
-- Hospedagem estática no **GitHub Pages** (HTTPS, exigido para a câmera), com
-  deploy por GitHub Actions a cada push na `main`.
+- Site estático (`npm run build` gera `dist/`), servido em HTTPS, exigido para a
+  câmera. Onde hospedar ainda será decidido.
 - Licença do código: **MIT**. Licenças de terceiros (MediaPipe: Apache 2.0;
   Three.js: MIT; fonte: OFL) listadas em `THIRD_PARTY_LICENSES.md`.
 - README com: como jogar, requisitos (espaço, luz, distância), como rodar
@@ -372,12 +374,12 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 | **F2** | Máquina de telas, configurações no localStorage, seleção por gesto | fluxo completo navegável com placeholders |
 | **F3** | Minijogo Bolhas (1P e 2P) | criança de 5 anos consegue pontuar no fácil |
 | **F4** | Minijogo Desvia! (1P e 2P) | sombra prévia visível e colisão justa |
-| **F5** | Estética retrô, sons sintetizados, voz, resultado com estrelas | jogável sem ler nada |
-| **F6** | Tratamento de erros, README, licenças, deploy no GitHub Pages | link público funcionando em HTTPS |
+| **F5** | Estética retrô, sons sintetizados, resultado com estrelas | jogável sem ler nada |
+| **F6** | Tratamento de erros, README, licenças | erros explicados na tela; build pronto para hospedar |
 
 ## 12. Testes com crianças (checklist)
 
-- [ ] Criança de 5 anos entende o que fazer só pela voz e pela animação?
+- [ ] Criança de 5 anos entende o que fazer só pelos ícones e pela animação?
 - [ ] Criança de 10 anos acha o fácil chato? (o médio e o difícil resolvem?)
 - [ ] Funciona com 2 crianças de alturas diferentes lado a lado?
 - [ ] Funciona em sala com luz de janela lateral?

@@ -123,7 +123,6 @@ export class DodgeGame implements Game {
   private started = -1;
   private elapsed = 0;
   private readonly duration: number;
-  private shadowExplained = false;
 
   constructor(private readonly env: GameEnv) {
     this.level = LEVELS[env.settings.difficulty];
@@ -231,10 +230,6 @@ export class DodgeGame implements Game {
       done: false,
     });
     this.env.sfx.warn();
-    if (!this.shadowExplained) {
-      this.shadowExplained = true;
-      this.env.voice.say('Cuidado! Saia de baixo da sombra!', { interrupt: false });
-    }
     this.nextBlock[i] = now + lerp(lv.every[0], lv.every[1], progress) * rand(0.8, 1.2);
   }
 
@@ -326,9 +321,7 @@ export class DodgeGame implements Game {
     const mid = this.env.frame.w / 2;
     const m = CROSS_MARGIN * this.unit(p);
     const crossed = i === 0 ? p.center.x > mid + m : p.center.x < mid - m;
-    if (crossed && !st.crossed) {
-      this.env.voice.say(`Jogador ${i + 1}, volte para o seu lado!`, { key: `side-${i}`, cooldownMs: 5000 });
-    }
+    if (crossed && !st.crossed) this.env.sfx.hint();
     st.crossed = crossed;
   }
 

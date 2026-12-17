@@ -21,7 +21,7 @@ export class CalibrationStep implements Screen {
       return;
     }
     this.doneAt = null;
-    this.calibration = new CalibrationScreen(tracker, this.app.voice, this.app.sfx);
+    this.calibration = new CalibrationScreen(tracker, this.app.sfx);
     this.calibration.start(now);
   }
 

@@ -24,7 +24,8 @@ que fazer. Se a câmera cair no meio da partida, o jogo espera e continua de ond
 
 ## Privacidade
 
-O vídeo é processado no próprio navegador e nunca é enviado. Não há servidor, cookies nem analytics.
+O vídeo é processado no próprio navegador e nunca é enviado. A câmera desliga ao voltar para o início
+e quando a aba fica escondida por mais de 10 s. Não há servidor, cookies nem analytics.
 A biblioteca que detecta os movimentos, o MediaPipe, passou a mandar métricas de uso para o Google na
 versão 1.0: por isso ela fica **fixa na 0.10.35**, a última sem esse envio. O build falha se a
 telemetria voltar (`vite.config.ts`), e uma política de segurança (CSP) faz o navegador bloquear
@@ -59,7 +60,7 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
   −2 pontos (nunca abaixo de zero) e 1 s piscando sem levar outro. Estrela vale 1, estrela grande
   vale 5 (com a cabeça ou as mãos), e cada 5 s sem ser atingido vale +1. Em 2 jogadores a tela
   é dividida por uma linha pontilhada, cada um com a sua chuva; quem invade o lado do outro
-  ouve "volte para o seu lado". A queda acelera ao longo da rodada.
+  recebe o aviso "Volte para o seu lado!". A queda acelera ao longo da rodada.
 - **Estátua!:** dança enquanto a música toca; quando ela para, vira estátua. Cada segundo parado vale
   +1, e aguentar até o fim vale +3. Mexer não tira pontos. A tela também mostra quando parar, então
   dá para jogar sem som.
@@ -70,14 +71,15 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
   (competitivo).
 - **Configurações** (engrenagem no início ou no menu de jogos), salvas no navegador: dificuldade,
   duração, modo de 2 jogadores, câmera ou personagens 3D (Pocotó, Totó, Miau, Robô, Bip, Penosa,
-  Ursão), espelho, moldura de TV, câmera pixelada, volume, voz, câmera e modelo.
+  Ursão), espelho, moldura de TV, câmera pixelada, volume, câmera e modelo.
 - **Depuração** (nas configurações): mostrar ou esconder o fundo, os personagens 3D, o esqueleto,
   o marcador das mãos, as áreas de colisão dos minijogos (em verde) e o painel técnico.
 - **Som:** música chiptune própria (calma nos menus, animada na partida, acelerando nos últimos
-  10 s), efeitos 8-bit em tudo (gesto, contagem, acertos, fim da partida, resultado) e voz em
-  pt-BR. Tudo sintetizado no navegador, sem arquivos de áudio. Botão de mudo no canto (tecla `M`).
-- **Sem precisar ler:** ao passar a mão num botão, a voz diz o nome dele; no resultado, a voz
-  explica os dois botões. Pontos sobem com tiques, cada estrela chega com um "ding" e confete.
+  10 s), efeitos 8-bit em tudo (gesto, contagem, acertos, fim da partida, resultado) e um
+  som de aviso quando aparece uma instrução. Tudo sintetizado no navegador, sem voz e sem arquivos
+  de áudio. Botão de mudo no canto (tecla `M`).
+- **Sem precisar ler:** todo botão e aviso tem ícone ou animação. Com uma mão só num botão, duas
+  mãozinhas pedem a outra. Pontos sobem com tiques, cada estrela chega com um "ding" e confete.
 - **Visual:** pixel font Press Start 2P (self-hosted) em títulos e números.
 - **Teclas do adulto:** `Espaço`/`P` pausa a partida, `Esc` volta, `1` a `4` escolhem nos menus,
   `M` tira e põe o som.
@@ -86,7 +88,7 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
 
 1. Crie uma pasta em `src/games/` com uma classe que implementa `Game` (`src/games/Game.ts`):
    `update(dt, now)`, `render(ctx, view, now)` e `scores`.
-2. Registre em `src/games/index.ts` (nome, frase de explicação falada, ícone e estrelas) e crie o
+2. Registre em `src/games/index.ts` (nome, frase de explicação, ícone e estrelas) e crie o
    cartão em `index.html` (animação em `src/ui/screens/select.ts`).
 3. Use `src/games/common/` para as mãos (`Hands`, com colisão contínua) e os efeitos de acerto
    (`Effects`). Meça tudo em `shoulderWidth` do jogador (`playerUnit`), nunca em pixels fixos.

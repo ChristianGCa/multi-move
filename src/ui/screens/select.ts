@@ -32,7 +32,6 @@ export class SelectScreen implements Screen {
       queueMicrotask(() => this.app.go(this.app.players.length ? 'calibration' : 'players'));
       return;
     }
-    this.app.voice.say('Escolha um jogo! Coloque as duas mãos em cima do desenho.', { key: 'select', cooldownMs: 10000 });
   }
 
   private choose(id: GameId): void {

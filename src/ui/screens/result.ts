@@ -80,15 +80,12 @@ export class ResultScreen implements Screen {
     this.started = now;
     this.board.replaceChildren();
 
-    let speech: string;
     if (players.length === 1) {
       this.rows = [{ label: 'Você', color: players[0].color, score: scores[0] ?? 0, stars: info.stars(scores[0] ?? 0, seconds), num: h('span') }];
-      speech = `Muito bem! Você fez ${scores[0] ?? 0} pontos!`;
     } else if (coop) {
       const total = scores.reduce((a, b) => a + b, 0);
       // Estrelas do time pela média de cada um: jogar em dois não fica mais difícil.
       this.rows = [{ label: 'Time', color: '#ffd23f', score: total, stars: info.stars(total / players.length, seconds), num: h('span') }];
-      speech = `Muito bem, time! Vocês fizeram ${total} pontos juntos!`;
     } else {
       const best = Math.max(...scores);
       const tie = scores.every((s) => s === best);
@@ -100,8 +97,6 @@ export class ResultScreen implements Screen {
         winner: !tie && scores[i] === best,
         num: h('span'),
       }));
-      const winner = scores.indexOf(best);
-      speech = tie ? 'Empate! Muito bem, os dois!' : `Jogador ${winner + 1} venceu! Muito bem, os dois!`;
     }
 
     this.board.append(
@@ -125,9 +120,6 @@ export class ResultScreen implements Screen {
         );
       }),
     );
-    this.app.voice.say(speech);
-    // Para quem não lê: o que cada botão faz.
-    this.app.voice.say('Jogar de novo, ou trocar de jogo? Coloque as duas mãos em cima do botão.', { interrupt: false });
     this.app.sfx.fanfare();
     this.lastShown = -1;
     this.dings = 0;

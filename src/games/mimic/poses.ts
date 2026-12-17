@@ -15,31 +15,29 @@ export interface Arm {
 /** Uma pose de braços, como aparece na tela (esquerda e direita da TELA). */
 export interface ArmPose {
   name: string;
-  /** Falado quando a pose aparece. */
-  say: string;
   left: Arm;
   right: Arm;
 }
 
 const arm = (upper: number, fore: number, loose = false): Arm => ({ upper, fore, loose });
-const both = (name: string, say: string, a: Arm): ArmPose => ({ name, say, left: a, right: a });
+const both = (name: string, a: Arm): ArmPose => ({ name, left: a, right: a });
 
 const SIMPLE: ArmPose[] = [
-  both('Pra cima', 'Braços para cima!', arm(75, 80)),
-  both('Avião', 'Abra os braços, como um avião!', arm(0, 0)),
-  both('Forte', 'Mostre os músculos!', arm(0, 90)),
-  both('Cintura', 'Mãos na cintura!', arm(-50, -130, true)),
-  both('Cabeça', 'Mãos na cabeça!', arm(30, 135, true)),
+  both('Pra cima', arm(75, 80)),
+  both('Avião', arm(0, 0)),
+  both('Forte', arm(0, 90)),
+  both('Cintura', arm(-50, -130, true)),
+  both('Cabeça', arm(30, 135, true)),
 ];
 const ONE_SIDED: ArmPose[] = [
-  { name: 'Oi!', say: 'Dê um oi!', left: arm(-80, -80), right: arm(0, 90) },
-  { name: 'Foguete', say: 'Um braço para cima, como um foguete!', left: arm(-80, -80), right: arm(80, 85) },
-  { name: 'Curva', say: 'Avião fazendo curva!', left: arm(35, 35), right: arm(-35, -35) },
+  { name: 'Oi!', left: arm(-80, -80), right: arm(0, 90) },
+  { name: 'Foguete', left: arm(-80, -80), right: arm(80, 85) },
+  { name: 'Curva', left: arm(35, 35), right: arm(-35, -35) },
 ];
 const TRICKY: ArmPose[] = [
-  both('Espantalho', 'Espantalho! Mãos penduradas!', arm(0, -90)),
-  { name: 'Egito', say: 'Dança do Egito! Uma mão para cima e outra para baixo!', left: arm(0, 90), right: arm(0, -90) },
-  { name: 'Bule', say: 'Um bule! Uma mão na cintura e outra para cima!', left: arm(-50, -130, true), right: arm(0, 90) },
+  both('Espantalho', arm(0, -90)),
+  { name: 'Egito', left: arm(0, 90), right: arm(0, -90) },
+  { name: 'Bule', left: arm(-50, -130, true), right: arm(0, 90) },
 ];
 
 export const POSES: Record<Difficulty, ArmPose[]> = {

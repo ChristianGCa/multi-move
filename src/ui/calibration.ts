@@ -1,6 +1,5 @@
 import type { Viewport } from '../core/viewport';
 import type { Sfx } from '../core/audio';
-import type { Voice } from '../core/voice';
 import { CalibrationSampler, checkCalibrationPose, type PoseIssue } from '../pose/calibration';
 import type { PlayerTracker } from '../pose/tracking';
 import { palette } from '../theme/palette';
@@ -19,28 +18,16 @@ const DARK_LUMA = 45;
 const DARK_STABLE_MS = 1000;
 
 interface Hint {
-  key: string;
   icon: IconName;
   text: string;
-  speech: string;
 }
 
 const HINTS = {
-  intro: {
-    key: 'intro',
-    icon: 'armsUp',
-    text: 'Fique dentro do desenho e levante os braços!',
-    speech: 'Fique dentro do desenho e levante os braços!',
-  },
-  dark: { key: 'dark', icon: 'light', text: 'Está escuro. Acenda a luz!', speech: 'Está escuro. Acenda a luz!' },
-  nobody: {
-    key: 'nobody',
-    icon: 'distance',
-    text: 'Não estou vendo ninguém. Fique a uns 2 metros da câmera.',
-    speech: 'Não estou vendo ninguém. Fique a uns dois metros da câmera.',
-  },
-  tooClose: { key: 'tooClose', icon: 'stepBack', text: 'Dê um passo para trás.', speech: 'Dê um passo para trás.' },
-  wrongSide: { key: 'wrongSide', icon: 'sides', text: 'Cada um no seu desenho!', speech: 'Cada um no seu desenho!' },
+  intro: { icon: 'armsUp', text: 'Fique dentro do desenho e levante os braços!' },
+  dark: { icon: 'light', text: 'Está escuro. Acenda a luz!' },
+  nobody: { icon: 'distance', text: 'Não estou vendo ninguém. Fique a uns 2 metros da câmera.' },
+  tooClose: { icon: 'stepBack', text: 'Dê um passo para trás.' },
+  wrongSide: { icon: 'sides', text: 'Cada um no seu desenho!' },
 } satisfies Record<string, Hint>;
 
 interface Slot {
@@ -54,7 +41,7 @@ interface Slot {
 /**
  * Calibração (PRD §4.3): cada jogador fica 1,5 s de braços para cima dentro
  * da sua silhueta. Mede shoulderWidth, reachBox e homeX e mostra diagnósticos
- * com ícone e voz.
+ * com ícone, texto e um som de aviso.
  */
 export class CalibrationScreen {
   private readonly slots: Slot[];
@@ -63,12 +50,10 @@ export class CalibrationScreen {
   private darkSince: number | null = null;
   private hint: Hint = HINTS.intro;
   private hintColor: string = palette.sun;
-  private finished = false;
 
   constructor(
     private readonly tracker: PlayerTracker,
-    private readonly voice: Voice,
-    private readonly sfx: Sfx | null = null,
+    private readonly sfx: Sfx,
   ) {
     this.slots = tracker.players.map(() => ({
       sampler: new CalibrationSampler(),
@@ -83,7 +68,6 @@ export class CalibrationScreen {
 
   start(now: number): void {
     this.nobodySince = now;
-    this.voice.say(HINTS.intro.speech, { key: HINTS.intro.key });
   }
 
   /** Avança a calibração. Retorna true quando todos os jogadores calibraram. */
@@ -116,8 +100,7 @@ export class CalibrationScreen {
           slot.done = true;
           const [minX, maxX] = count === 1 ? [0, frameW] : i === 0 ? [0, frameW / 2] : [frameW / 2, frameW];
           player.calibration = slot.sampler.result(frameW, frameH, minX, maxX);
-          this.sfx?.calibrated();
-          this.voice.say(count === 1 ? 'Muito bem!' : `Jogador ${i + 1} pronto!`, { interrupt: false });
+          this.sfx.calibrated();
         }
       } else {
         // Perder a pose por um instante não zera tudo: o progresso desce rápido, mas não some de uma vez.
@@ -140,18 +123,11 @@ export class CalibrationScreen {
 
     if (next !== this.hint) {
       this.hint = next;
-      this.voice.say(next.speech, { key: next.key, cooldownMs: 4000 });
-    } else if (next === HINTS.intro && this.slots.every((s) => s.done || s.holdMs === 0) && !this.voice.speaking) {
-      // Lembrete periódico enquanto ninguém está fazendo a pose.
-      this.voice.say(next.speech, { key: next.key, cooldownMs: 12000 });
+      // Voltar à instrução normal é bom sinal: só os problemas avisam.
+      if (next !== HINTS.intro) this.sfx.hint();
     }
 
-    const allDone = this.slots.every((s) => s.done);
-    if (allDone && !this.finished) {
-      this.finished = true;
-      if (count === 2) this.voice.say('Todo mundo pronto!', { interrupt: false });
-    }
-    return allDone;
+    return this.slots.every((s) => s.done);
   }
 
   render(ctx: CanvasRenderingContext2D, view: Viewport): void {

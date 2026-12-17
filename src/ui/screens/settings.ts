@@ -139,7 +139,6 @@ export class SettingsScreen implements Screen {
         'Som',
         this.choice({ key: 'muted', label: 'Som', help: 'Também no botão do canto da tela ou na tecla M.', options: yesNo('Mudo', 'Ligado') }),
         this.field('Volume', this.volume()),
-        this.choice({ key: 'voice', label: 'Voz', options: yesNo('Ligada', 'Desligada') }),
       ),
       section(
         'Câmera e detecção',
@@ -181,8 +180,8 @@ export class SettingsScreen implements Screen {
       out.textContent = input.value;
       this.set('volume', Number(input.value));
     });
-    // Ao soltar, uma fala curta para ouvir o volume escolhido.
-    input.addEventListener('change', () => this.app.voice.say('Assim?', { key: 'volume-test' }));
+    // Ao soltar, um som curto para ouvir o volume escolhido.
+    input.addEventListener('change', () => this.app.sfx.select());
     return h('div', { class: 'range' }, input, out);
   }
 }

@@ -1,7 +1,7 @@
 import type { IconName } from '../ui/icons';
 import { CameraError } from './camera';
 
-/** Um erro explicado na tela (PRD §9): ícone e voz para a criança, texto para o adulto. */
+/** Um erro explicado na tela (PRD §9): ícone para a criança, texto para o adulto. */
 export interface Problem {
   icon: IconName;
   title: string;

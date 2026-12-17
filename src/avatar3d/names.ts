@@ -4,7 +4,7 @@
  */
 export type CharacterId = 'horse' | 'dog' | 'cat' | 'robot' | 'bip' | 'chicken' | 'bear';
 
-/** Nome mostrado e falado (pt-BR). */
+/** Nome mostrado (pt-BR). */
 export const characterNames: Record<CharacterId, string> = {
   horse: 'Pocotó',
   dog: 'Totó',

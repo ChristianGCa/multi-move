@@ -67,7 +67,6 @@ export class BubblesGame implements Game {
   private lastGiant: number[];
   private started = -1;
   private readonly level: (typeof LEVELS)[Difficulty];
-  private giantExplained = false;
 
   constructor(private readonly env: GameEnv) {
     this.level = LEVELS[env.settings.difficulty];
@@ -187,11 +186,6 @@ export class BubblesGame implements Game {
     // Intervalo para as bolhas saírem espaçadas na subida.
     const riseMs = (box.h + 2 * r) / ((lv.speed * u) / 1000);
     this.nextSpawn[i] = filling ? now : now + Math.max(350, (riseMs / lv.count) * rand(0.6, 1.1));
-
-    if (kind === 'giant' && !this.giantExplained) {
-      this.giantExplained = true;
-      this.env.voice.say('Bolha gigante! Bata palmas nela com as duas mãos!', { interrupt: false });
-    }
   }
 
   private move(b: Bubble, dt: number, now: number): void {
@@ -221,9 +215,6 @@ export class BubblesGame implements Game {
     if (b.kind === 'giant') {
       const [l, r] = b.touched;
       hit = now - l < BOTH_HANDS_MS && now - r < BOTH_HANDS_MS;
-      if (!hit && (now - l < 50 || now - r < 50)) {
-        this.env.voice.say('Use as duas mãos!', { key: 'giant-hint', cooldownMs: 7000, interrupt: false });
-      }
     }
     if (hit) this.pop(b, now);
   }

@@ -1,6 +1,5 @@
 import type { Sfx } from '../core/audio';
 import type { Viewport } from '../core/viewport';
-import type { Voice } from '../core/voice';
 import type { Box } from '../pose/calibration';
 import type { Player } from '../pose/tracking';
 import type { Settings } from '../settings';
@@ -17,7 +16,6 @@ export interface GameEnv {
   /** Parte do frame que aparece na tela agora (o resto fica cortado pelas bordas). */
   visible(): Box;
   settings: Readonly<Settings>;
-  voice: Voice;
   sfx: Sfx;
   /** Liga ou para a música da partida (a pausa continua mandando nela). */
   music(on: boolean): void;
@@ -39,7 +37,7 @@ export interface Game {
 export interface GameInfo {
   id: GameId;
   name: string;
-  /** Explicação curta, falada antes da contagem. */
+  /** Explicação curta, mostrada antes da contagem. */
   intro: string;
   icon: IconName;
   create(env: GameEnv): Game;

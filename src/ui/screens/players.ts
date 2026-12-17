@@ -17,17 +17,12 @@ export class PlayersScreen implements Screen {
     this.el.querySelector('[data-action="back"]')!.addEventListener('click', () => this.back());
   }
 
-  enter(): void {
-    this.app.voice.say('Quantos vão jogar? Coloque as duas mãos em cima do desenho.', { key: 'players', cooldownMs: 8000 });
-  }
-
   private async choose(count: 1 | 2): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     try {
       // Se o detector não abrir, a App explica o erro e volta para o início.
       if (!(await this.app.setPlayers(count))) return;
-      this.app.voice.say(count === 1 ? 'Um jogador!' : 'Dois jogadores!');
       this.app.go('calibration');
     } finally {
       this.busy = false;

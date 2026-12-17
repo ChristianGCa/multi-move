@@ -95,7 +95,7 @@ export class MimicGame implements Game {
       s.holdMs = 0;
       s.done = false;
     }
-    this.env.voice.say(this.pose.say);
+    this.env.sfx.hint();
   }
 
   update(dt: number, now: number): void {
@@ -112,7 +112,6 @@ export class MimicGame implements Game {
       if (this.state.length === 2) {
         this.env.players.forEach((p, i) => this.award(p, i, TOGETHER_BONUS, palette.sun, now, 0.6));
         this.env.sfx.giant();
-        this.env.voice.say('Juntos!', { interrupt: false });
       }
       this.restUntil = this.t + REST_MS;
     } else if (this.t - this.poseStart >= this.level.limitMs) {

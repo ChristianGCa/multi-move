@@ -92,7 +92,6 @@ export class StatueGame implements Game {
     this.phaseStart = this.t;
     this.phaseEnd = this.t + rand(...this.level.dance);
     this.env.music(true);
-    this.env.voice.say('Dance!', { interrupt: false });
   }
 
   private startFreeze(): void {
@@ -108,7 +107,6 @@ export class StatueGame implements Game {
     }
     this.env.music(false);
     this.env.sfx.freeze();
-    this.env.voice.say('Estátua!');
   }
 
   /** Já passou o tempo de parar: agora vale. */
@@ -165,7 +163,6 @@ export class StatueGame implements Game {
       s.paid = 0;
       s.wobbleUntil = this.t + WOBBLE_MS;
       this.env.sfx.boing();
-      this.env.voice.say('Opa, mexeu!', { key: 'moved', cooldownMs: 4000, interrupt: false });
       const at = this.above(p);
       this.fx.text(at.x, at.y, 'OPA!', palette.pink, now, true);
       return;

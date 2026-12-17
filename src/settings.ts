@@ -11,8 +11,7 @@ export interface Settings {
   twoPlayerMode: TwoPlayerMode;
   /** 0–100. */
   volume: number;
-  voice: boolean;
-  /** Botão de mudo: cala música, efeitos e voz. */
+  /** Botão de mudo: cala música e efeitos. */
   muted: boolean;
   /** deviceId da câmera; vazio = padrão do sistema. */
   cameraId: string;
@@ -48,7 +47,6 @@ export const DEFAULTS: Readonly<Settings> = {
   roundSeconds: 60,
   twoPlayerMode: 'coop',
   volume: 70,
-  voice: true,
   muted: false,
   cameraId: '',
   mirror: true,
@@ -80,7 +78,6 @@ function sanitize(raw: Partial<Record<keyof Settings, unknown>>): Settings {
     roundSeconds: oneOf(raw.roundSeconds, [45, 60, 90] as const, d.roundSeconds),
     twoPlayerMode: oneOf(raw.twoPlayerMode, ['coop', 'versus'] as const, d.twoPlayerMode),
     volume: typeof raw.volume === 'number' ? Math.max(0, Math.min(100, Math.round(raw.volume))) : d.volume,
-    voice: bool(raw.voice, d.voice),
     muted: bool(raw.muted, d.muted),
     cameraId: typeof raw.cameraId === 'string' ? raw.cameraId : d.cameraId,
     mirror: bool(raw.mirror, d.mirror),
