@@ -6,7 +6,7 @@ import type { Player } from '../pose/tracking';
 import type { Settings } from '../settings';
 import type { IconName } from '../ui/icons';
 
-export type GameId = 'bubbles' | 'dodge';
+export type GameId = 'bubbles' | 'dodge' | 'statue' | 'mimic';
 
 /** O que um minijogo recebe ao começar uma partida. */
 export interface GameEnv {
@@ -19,6 +19,8 @@ export interface GameEnv {
   settings: Readonly<Settings>;
   voice: Voice;
   sfx: Sfx;
+  /** Liga ou para a música da partida (a pausa continua mandando nela). */
+  music(on: boolean): void;
 }
 
 /**

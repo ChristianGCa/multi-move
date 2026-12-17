@@ -39,17 +39,36 @@ export class MatchScreen implements Screen {
       return;
     }
     const s = this.app.settings;
-    this.game = games[id].create({ players: this.app.players, frame: this.app.frameSize, visible: () => this.app.view.visibleFrame(this.app.canvas.width, this.app.canvas.height), settings: s, voice: this.app.voice, sfx: this.app.sfx });
     this.elapsed = 0;
     this.duration = s.roundSeconds * 1000;
     this.paused = false;
     this.autoPaused = false;
     this.allBackSince = null;
+    this.musicOn = true;
+    this.game = games[id].create({
+      players: this.app.players,
+      frame: this.app.frameSize,
+      visible: () => this.app.view.visibleFrame(this.app.canvas.width, this.app.canvas.height),
+      settings: s,
+      voice: this.app.voice,
+      sfx: this.app.sfx,
+      music: (on) => {
+        this.musicOn = on;
+        this.syncMusic();
+      },
+    });
     this.lastTick = -1;
-    this.app.music.play('match');
+    this.syncMusic();
   }
 
   private lastTick = -1;
+  /** O minijogo quer música agora? (Estátua! para a música no meio da partida.) */
+  private musicOn = true;
+
+  /** Música só com o jogo rodando e se o minijogo quiser. */
+  private syncMusic(): void {
+    this.app.music.play(this.musicOn && !this.paused && !this.autoPaused ? 'match' : null);
+  }
 
   /** Música para durante a pausa e volta junto com o jogo. */
   private setPaused(paused: boolean, auto: boolean): void {
@@ -59,8 +78,7 @@ export class MatchScreen implements Screen {
     const stopped = this.paused || this.autoPaused;
     if (stopped === wasStopped) return;
     this.app.sfx.pause(stopped);
-    if (stopped) this.app.music.play(null);
-    else this.app.music.play('match');
+    this.syncMusic();
   }
 
   exit(): void {

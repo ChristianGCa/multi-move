@@ -11,7 +11,7 @@ import { SelectScreen } from './ui/screens/select';
 import { SettingsScreen } from './ui/screens/settings';
 import { StartScreen } from './ui/screens/start';
 
-// F4: minijogo Desvia!. F3: minijogo Bolhas. F2: máquina de telas (PRD §4), configurações salvas e seleção por gesto.
+// Máquina de telas (PRD §4), configurações salvas e seleção por gesto.
 // Início → Jogadores → Calibração → Escolha → Contagem → Partida → Resultado.
 
 hydrateIcons(document);
@@ -27,3 +27,5 @@ app.register('countdown', new CountdownScreen(app));
 app.register('match', new MatchScreen(app));
 app.register('result', new ResultScreen(app));
 app.start('start');
+// Avisa public/boot-check.js que o jogo abriu.
+document.documentElement.dataset.booted = 'true';

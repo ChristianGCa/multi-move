@@ -211,6 +211,12 @@ export class Sfx {
     this.tone(660, 990, 90, 'triangle', 0.18);
   }
 
+  /** Estátua!: a música "congela" (desce de uma vez e tilinta). */
+  freeze(): void {
+    this.tone(1400, 180, 260, 'square', 0.18);
+    [2093, 2637, 3136].forEach((f, i) => this.tone(f, f, 90, 'triangle', 0.12, 240 + i * 70));
+  }
+
   /** Aviso curtinho quando a sombra de um bloco aparece. */
   warn(): void {
     this.tone(880, 820, 45, 'triangle', 0.08);

@@ -25,15 +25,10 @@ export class PlayersScreen implements Screen {
     if (this.busy) return;
     this.busy = true;
     try {
-      await this.app.setPlayers(count);
+      // Se o detector não abrir, a App explica o erro e volta para o início.
+      if (!(await this.app.setPlayers(count))) return;
       this.app.voice.say(count === 1 ? 'Um jogador!' : 'Dois jogadores!');
       this.app.go('calibration');
-    } catch (err) {
-      console.error(err);
-      this.app.showMessage('Não foi possível preparar o detector.', () => {
-        this.app.hideMessage();
-        void this.choose(count);
-      });
     } finally {
       this.busy = false;
     }

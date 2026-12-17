@@ -2,3 +2,5 @@ node_modules/
 dist/
 # gerado por scripts/setup-mediapipe.mjs (npm install)
 public/mediapipe/
+# gerado por scripts/build-licenses.mjs (npm run dev / build)
+public/licenses.txt

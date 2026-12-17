@@ -23,7 +23,13 @@ export type IconName =
   | 'back'
   | 'hand'
   | 'sound'
-  | 'mute';
+  | 'mute'
+  | 'music'
+  | 'statue'
+  | 'mimic'
+  | 'camera'
+  | 'cameraOff'
+  | 'computer';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -288,6 +294,73 @@ export function drawIcon(ctx: Ctx, name: IconName, cx: number, cy: number, size:
       ctx.stroke();
       break;
     }
+
+    case 'music':
+      // Duas colcheias ligadas.
+      ctx.beginPath();
+      ctx.ellipse(l + s * 0.27, t + s * 0.78, s * 0.14, s * 0.1, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(l + s * 0.74, t + s * 0.68, s * 0.14, s * 0.1, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(l + s * 0.39, t + s * 0.76);
+      ctx.lineTo(l + s * 0.39, t + s * 0.22);
+      ctx.lineTo(l + s * 0.86, t + s * 0.12);
+      ctx.lineTo(l + s * 0.86, t + s * 0.66);
+      ctx.stroke();
+      break;
+
+    case 'statue':
+      // Boneco parado em cima de um pedestal.
+      figure(ctx, cx, t + s * 0.02, s * 0.7, 'up');
+      ctx.fillRect(l + s * 0.26, t + s * 0.76, s * 0.48, s * 0.08);
+      ctx.fillRect(l + s * 0.18, t + s * 0.86, s * 0.64, s * 0.1);
+      break;
+
+    case 'mimic':
+      // Dois bonecos na mesma pose: um mostra, o outro copia.
+      figure(ctx, l + s * 0.26, t + s * 0.12, s * 0.76, 'up');
+      ctx.globalAlpha = 0.5;
+      figure(ctx, l + s * 0.74, t + s * 0.12, s * 0.76, 'up');
+      break;
+
+    case 'camera':
+    case 'cameraOff':
+      // Webcam: lente redonda sobre um pezinho.
+      ctx.beginPath();
+      ctx.arc(cx, t + s * 0.4, s * 0.3, 0, Math.PI * 2);
+      ctx.moveTo(cx + s * 0.12, t + s * 0.4);
+      ctx.arc(cx, t + s * 0.4, s * 0.12, 0, Math.PI * 2);
+      ctx.moveTo(cx, t + s * 0.7);
+      ctx.lineTo(cx, t + s * 0.88);
+      ctx.moveTo(cx - s * 0.22, t + s * 0.88);
+      ctx.lineTo(cx + s * 0.22, t + s * 0.88);
+      ctx.stroke();
+      if (name === 'cameraOff') {
+        ctx.strokeStyle = palette.ember;
+        ctx.lineWidth = s * 0.1;
+        ctx.beginPath();
+        ctx.moveTo(l + s * 0.12, t + s * 0.08);
+        ctx.lineTo(l + s * 0.88, t + s * 0.84);
+        ctx.stroke();
+      }
+      break;
+
+    case 'computer':
+      // Notebook com um "!" na tela.
+      ctx.strokeRect(l + s * 0.14, t + s * 0.16, s * 0.72, s * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(l + s * 0.04, t + s * 0.82);
+      ctx.lineTo(l + s * 0.96, t + s * 0.82);
+      ctx.stroke();
+      ctx.strokeStyle = palette.ember;
+      ctx.lineWidth = s * 0.09;
+      ctx.beginPath();
+      ctx.moveTo(cx, t + s * 0.28);
+      ctx.lineTo(cx, t + s * 0.42);
+      ctx.moveTo(cx, t + s * 0.55);
+      ctx.lineTo(cx, t + s * 0.551);
+      ctx.stroke();
+      break;
 
     case 'back':
       arrow(ctx, l + s * 0.85, cy, l + s * 0.15, cy, s * 0.22);

@@ -5,17 +5,18 @@ import { Scene } from '../avatar/scene';
 import type { Avatar3DRenderer, AvatarEntry } from '../avatar3d/renderer';
 import type { GameId } from '../games/Game';
 import { toBody } from '../pose/body';
-import { PoseDetector } from '../pose/PoseDetector';
+import { PoseDetector, type Pose } from '../pose/PoseDetector';
 import { drawSkeleton } from '../pose/skeleton';
 import { PlayerTracker, type TrackStats } from '../pose/tracking';
 import { saveSettings, type Settings } from '../settings';
 import { palette, playerColors } from '../theme/palette';
 import { GesturePointer } from '../ui/gesture';
-import { iconElement } from '../ui/icons';
+import { iconElement, type IconName } from '../ui/icons';
 import { Sfx } from './audio';
-import { CameraError, openCamera } from './camera';
+import { CameraError, closeCamera, openCamera } from './camera';
 import { Music } from './music';
 import { LuminanceMeter } from './luminance';
+import { CAMERA_LOST, checkBrowser, describeProblem, DETECTOR_STOPPED, ProblemError, type Problem } from './problems';
 import type { Screen, ScreenId } from './screen';
 import { Viewport } from './viewport';
 import { Voice } from './voice';
@@ -32,6 +33,8 @@ const MIN_RESET_INTERVAL_MS = 3000;
 const AVATAR_MAX_HEIGHT = 900;
 /** Ao abrir uma tela, as mãos só escolhem depois disso: dá tempo de ver e pensar. */
 const GESTURE_GRACE_MS = 1500;
+/** Tantos quadros seguidos com erro: o detector quebrou (o navegador perdeu o WebGL, por exemplo). */
+const MAX_DETECT_FAILURES = 15;
 /** Altura da miniatura usada pelo filtro retrô da câmera. */
 const RETRO_CAMERA_H = 120;
 
@@ -75,7 +78,6 @@ export class App {
   /** Um por jogador: segura o personagem firme quando a câmera capta mal. */
   private readonly stabilizers = [new RigStabilizer(), new RigStabilizer()];
   private readonly retroCanvas = document.createElement('canvas');
-  private loadingModel = false;
   private lastVideoTime = -1;
   private lastFrame = 0;
   private lastStats: TrackStats = { poses: 0, duplicates: 0, unassigned: [] };
@@ -112,7 +114,8 @@ export class App {
       if (say) this.voice.say(say, { key: `hover:${say}`, cooldownMs: 2500 });
     };
     this.pointer.onOneHand = () => this.voice.say('Coloque as duas mãos!', { key: 'two-hands', cooldownMs: 6000, interrupt: false });
-    $('retry-btn').addEventListener('click', () => this.retry?.());
+    $('retry-btn').addEventListener('click', () => this.answerProblem(true));
+    $('home-btn').addEventListener('click', () => this.answerProblem(false));
     this.resize();
   }
 
@@ -178,54 +181,162 @@ export class App {
 
   // ---------- Mensagens (carregando / erros) ----------
 
-  private retry: (() => void) | null = null;
+  private messageId = 0;
+  /** O que tinha o foco antes da mensagem, para devolver depois. */
+  private focusBefore: Element | null = null;
+  /** Erro na tela, à espera de "Tentar de novo" (true) ou "Início" (false). */
+  private problem: { answer: Promise<boolean>; resolve: (retry: boolean) => void } | null = null;
 
-  showMessage(text: string, retry: (() => void) | null = null): void {
-    $('message-text').textContent = text;
-    $('retry-btn').hidden = !retry;
-    this.retry = retry;
-    this.messageEl.hidden = false;
+  /** Com uma mensagem na tela, o jogo, os gestos e as teclas da tela de baixo ficam parados. */
+  private get blocked(): boolean {
+    return !this.messageEl.hidden;
   }
 
-  hideMessage(): void {
+  private openMessage(icon: IconName, title: string, text: string): number {
+    if (!this.blocked) this.focusBefore = document.activeElement;
+    $('message-icon').replaceChildren(iconElement(icon, 120));
+    $('message-title').textContent = title;
+    $('message-title').hidden = !title;
+    $('message-text').textContent = text;
+    this.messageEl.hidden = false;
+    this.pointer.reset();
+    return ++this.messageId;
+  }
+
+  /** Aviso de espera. Retorna o número da mensagem, para fechar só ela. */
+  private showWaiting(text: string, icon: IconName = 'camera'): number {
+    if (this.problem) return 0;
+    const id = this.openMessage(icon, '', text);
+    $('message-actions').hidden = true;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    return id;
+  }
+
+  private hideMessage(id = this.messageId): void {
+    if (id !== this.messageId) return;
     this.messageEl.hidden = true;
+    if (this.focusBefore instanceof HTMLElement) this.focusBefore.focus({ preventScroll: true });
+    this.focusBefore = null;
+  }
+
+  /** Explica um erro com ícone, texto e voz. Resolve true em "Tentar de novo" e false em "Início". */
+  private showProblem(problem: Problem): Promise<boolean> {
+    // Dois erros ao mesmo tempo: a mesma resposta vale para os dois.
+    if (this.problem) return this.problem.answer;
+    this.openMessage(problem.icon, problem.title, problem.text);
+    $('message-actions').hidden = false;
+    $('retry-btn').focus({ preventScroll: true });
+    this.voice.say(`${problem.title} Chame um adulto para ajudar.`);
+    let resolve!: (retry: boolean) => void;
+    const answer = new Promise<boolean>((r) => (resolve = r));
+    this.problem = { answer, resolve };
+    return answer;
+  }
+
+  private answerProblem(retry: boolean): void {
+    const p = this.problem;
+    if (!p) return;
+    this.problem = null;
+    this.voice.cancel();
+    this.hideMessage();
+    p.resolve(retry);
+  }
+
+  /** Desiste depois de um erro: desliga tudo e volta ao início, onde "Jogar" recomeça do zero. */
+  private goHome(): void {
+    this.cameraReady = false;
+    closeCamera(this.video);
+    this.detector?.close();
+    this.detector = null;
+    if (this.currentId !== 'start') this.go('start');
   }
 
   // ---------- Câmera, detector e jogadores ----------
 
-  /** Abre a câmera e o detector (só na primeira vez, ao clicar em Jogar). */
-  async ensureCamera(): Promise<boolean> {
-    if (this.cameraReady) return true;
-    try {
-      this.showMessage('Abrindo a câmera…');
+  private opening: Promise<boolean> | null = null;
+  /** Câmera para a qual os jogadores atuais foram calibrados. */
+  private trackerCamera = '';
+
+  /**
+   * Abre a câmera e o detector (só na primeira vez, ao clicar em Jogar).
+   * Se algo falha, explica e tenta de novo até dar certo (true) ou até o
+   * adulto voltar ao início (false).
+   */
+  ensureCamera(): Promise<boolean> {
+    if (this.cameraReady) return Promise.resolve(true);
+    this.opening ??= this.openCameraAndDetector().finally(() => (this.opening = null));
+    return this.opening;
+  }
+
+  private async openCameraAndDetector(): Promise<boolean> {
+    for (;;) {
       try {
-        await openCamera(this.video, this.settings.cameraId || undefined);
+        checkBrowser();
+        this.showWaiting('Abrindo a câmera… Se o navegador perguntar, clique em “Permitir”.');
+        await this.openChosenCamera();
+        this.showWaiting('Preparando o detector de movimentos… Na primeira vez pode demorar um pouco.', 'armsUp');
+        await this.loadDetector(this.settings.players);
+        // A câmera pode ter caído enquanto o detector carregava.
+        if (this.cameraTrack?.readyState !== 'live') throw new ProblemError(CAMERA_LOST);
+        break;
       } catch (err) {
-        // A câmera escolhida sumiu (desconectada): tenta a padrão.
-        if (!(err instanceof CameraError && err.kind === 'missing' && this.settings.cameraId)) throw err;
-        this.settings.cameraId = '';
-        this.saveSettings();
-        await openCamera(this.video);
+        console.error(err);
+        if (await this.showProblem(describeProblem(err))) continue;
+        this.goHome();
+        return false;
       }
-      this.showMessage('Preparando o detector de movimentos…');
-      await this.loadDetector(this.settings.players);
-    } catch (err) {
-      console.error(err);
-      const text =
-        err instanceof CameraError
-          ? err.message
-          : 'Não foi possível iniciar o detector de movimentos. Atualize o navegador e tente de novo.';
-      this.showMessage(text, () => {
-        this.hideMessage();
-        void this.ensureCamera();
-      });
-      return false;
     }
     this.cameraReady = true;
-    this.newTracker(this.settings.players);
+    this.lastVideoTime = -1;
+    this.detectFailures = 0;
+    // A mesma câmera voltou (cabo solto): os jogadores e a calibração continuam valendo.
+    if (!this.tracker || this.tracker.players.length !== this.settings.players || this.trackerCamera !== this.cameraKey) {
+      this.newTracker(this.settings.players);
+    }
     this.hideMessage();
     this.resize();
     return true;
+  }
+
+  private async openChosenCamera(): Promise<void> {
+    try {
+      await openCamera(this.video, this.settings.cameraId || undefined);
+    } catch (err) {
+      // A câmera escolhida sumiu (desconectada): tenta a padrão.
+      if (!(err instanceof CameraError && err.kind === 'missing' && this.settings.cameraId)) throw err;
+      this.settings.cameraId = '';
+      this.saveSettings();
+      await openCamera(this.video);
+    }
+    const track = this.cameraTrack;
+    // Cabo puxado ou permissão retirada. (Desligar por conta própria não dispara este evento.)
+    track?.addEventListener('ended', () => {
+      if (this.cameraTrack === track) void this.onCameraLost();
+    });
+  }
+
+  private get cameraTrack(): MediaStreamTrack | undefined {
+    return this.video.srcObject instanceof MediaStream ? this.video.srcObject.getVideoTracks()[0] : undefined;
+  }
+
+  private get cameraKey(): string {
+    return `${this.cameraTrack?.getSettings().deviceId ?? ''}:${this.video.videoWidth}x${this.video.videoHeight}`;
+  }
+
+  /** A câmera caiu com o jogo aberto: a partida espera e continua de onde parou. */
+  private async onCameraLost(): Promise<void> {
+    // Ainda abrindo: openCameraAndDetector confere a câmera no fim.
+    if (!this.cameraReady) return;
+    this.cameraReady = false;
+    // Nessas telas a câmera não faz falta: reabre quando clicarem em Jogar.
+    if (this.currentId === 'start' || this.currentId === 'settings') return;
+    if (!(await this.showProblem(CAMERA_LOST))) return this.goHome();
+    const before = this.tracker;
+    if (!(await this.ensureCamera())) return;
+    // Voltou outra câmera: as medidas antigas não valem mais.
+    if (this.tracker !== before && this.currentId !== 'players') this.go('calibration');
+    // A contagem anda pelo relógio: recomeça, em vez de pular direto para o jogo.
+    else if (this.currentId === 'countdown') this.go('countdown');
   }
 
   /** Troca de câmera com o jogo aberto (configurações). */
@@ -235,40 +346,90 @@ export class App {
     await this.ensureCamera();
   }
 
-  private async loadDetector(numPoses: number): Promise<void> {
-    this.loadingModel = true;
-    this.detector?.close();
-    this.detector = null;
-    try {
-      this.detector = await PoseDetector.create(this.settings.modelQuality, numPoses);
-    } finally {
-      this.loadingModel = false;
+  private detectorJob: Promise<void> = Promise.resolve();
+
+  /** Deixa pronto o detector com o modelo das configurações. Um pedido por vez. */
+  private loadDetector(numPoses: number): Promise<void> {
+    this.detectorJob = this.detectorJob
+      .catch(() => {})
+      .then(async () => {
+        const quality = this.settings.modelQuality;
+        if (this.detector?.numPoses === numPoses && this.detector.quality === quality) return;
+        this.detector?.close();
+        this.detector = null;
+        this.detector = await PoseDetector.create(quality, numPoses);
+        this.detectFailures = 0;
+      });
+    return this.detectorJob;
+  }
+
+  /** Carrega o detector com o jogo aberto, explicando se falhar. Retorna false se voltou ao início. */
+  private async prepareDetector(numPoses: number, text: string): Promise<boolean> {
+    for (;;) {
+      const id = this.showWaiting(text, 'armsUp');
+      try {
+        await this.loadDetector(numPoses);
+        this.hideMessage(id);
+        return true;
+      } catch (err) {
+        console.error(err);
+        if (await this.showProblem(describeProblem(err))) continue;
+        this.goHome();
+        return false;
+      }
     }
   }
 
   /** Recarrega o detector se o modelo mudou nas configurações. */
   async reloadDetectorIfNeeded(): Promise<void> {
     if (!this.cameraReady || !this.detector || this.detector.quality === this.settings.modelQuality) return;
-    this.showMessage('Trocando o modelo de detecção…');
-    await this.loadDetector(this.detector.numPoses);
-    this.hideMessage();
+    await this.prepareDetector(this.detector.numPoses, 'Trocando o modelo de detecção…');
   }
 
-  /** Define quantos jogadores vão jogar: recarrega o detector se preciso e cria jogadores novos (sem calibração). */
-  async setPlayers(count: 1 | 2): Promise<void> {
+  /**
+   * Define quantos jogadores vão jogar: recarrega o detector se preciso e cria
+   * jogadores novos (sem calibração). Retorna false se falhou e voltou ao início.
+   */
+  async setPlayers(count: 1 | 2): Promise<boolean> {
     this.settings.players = count;
     this.saveSettings();
-    if (this.detector?.numPoses !== count) {
-      this.showMessage('Preparando…');
-      await this.loadDetector(count);
-      this.hideMessage();
-    }
+    if (this.detector?.numPoses !== count && !(await this.prepareDetector(count, 'Preparando…'))) return false;
     this.newTracker(count);
+    return true;
   }
 
   private newTracker(count: 1 | 2): void {
     this.tracker = new PlayerTracker(playerColors, count, this.video.videoWidth, this.video.videoHeight);
     this.tracker.smoothing = this.settings.smoothing;
+    this.trackerCamera = this.cameraKey;
+  }
+
+  private detectFailures = 0;
+
+  /** Um quadro com erro não para o jogo; muitos seguidos, sim: o detector quebrou e precisa recomeçar. */
+  private detectPoses(now: number): Pose[] {
+    try {
+      const poses = this.detector!.detect(this.video, now);
+      this.detectFailures = 0;
+      return poses;
+    } catch (err) {
+      if (this.detectFailures++ === 0) console.error('[pose] falha ao detectar', err);
+      if (this.detectFailures === MAX_DETECT_FAILURES) void this.onDetectorStopped();
+      return [];
+    }
+  }
+
+  private async onDetectorStopped(): Promise<void> {
+    const numPoses = this.detector!.numPoses;
+    const broken = this.detector!;
+    this.detector = null;
+    try {
+      broken.close();
+    } catch {
+      // Já estava quebrado.
+    }
+    if (await this.showProblem(DETECTOR_STOPPED)) await this.prepareDetector(numPoses, 'Preparando…');
+    else this.goHome();
   }
 
   get players() {
@@ -417,10 +578,10 @@ export class App {
     const video = this.video;
 
     // Só detecta quando a câmera entregou um frame novo.
-    if (this.cameraReady && this.detector && this.tracker && !this.loadingModel && video.currentTime !== this.lastVideoTime) {
+    if (this.cameraReady && this.detector && this.tracker && video.currentTime !== this.lastVideoTime) {
       this.lastVideoTime = video.currentTime;
       const t0 = performance.now();
-      const raw = this.detector.detect(video, now);
+      const raw = this.detectPoses(now);
       this.counter.detectMs += performance.now() - t0;
       const bodies = raw.map((lm) => toBody(lm, video.videoWidth, video.videoHeight, this.view.mirror));
       this.lastStats = this.tracker.update(bodies, now);
@@ -445,10 +606,10 @@ export class App {
       this.drawScene(now);
     }
 
-    screen?.update?.(dt, now);
+    if (!this.blocked) screen?.update?.(dt, now);
     screen?.render?.(ctx, now);
     this.overlayCtx.clearRect(0, 0, this.overlay.width, this.overlay.height);
-    if (screen?.gestures && screen.el && this.cameraReady) {
+    if (screen?.gestures && screen.el && this.cameraReady && !this.blocked) {
       this.pointer.update(dt, now, this.players, this.view, screen.el);
       this.pointer.render(this.overlayCtx);
     }
@@ -495,6 +656,10 @@ export class App {
     if (e.key.toLowerCase() === 'm' && !(e.target instanceof HTMLInputElement)) {
       e.preventDefault();
       this.toggleMute();
+      return;
+    }
+    if (this.blocked) {
+      if (e.key === 'Escape') this.answerProblem(false);
       return;
     }
     if (this.current?.onKey?.(e)) {

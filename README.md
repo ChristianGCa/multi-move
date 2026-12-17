@@ -5,6 +5,31 @@ Todo o processamento acontece no navegador: nenhuma imagem sai do computador.
 
 Especificação: [`docs/PRD.md`](docs/PRD.md).
 
+## Como jogar
+
+1. Abra o jogo no Chrome, Edge ou Firefox atualizado, em um **computador** com webcam.
+2. Clique em **Jogar** e permita o uso da câmera.
+3. Escolha 1 ou 2 jogadores, fique dentro do desenho e levante os braços.
+4. Escolha o jogo com as duas mãos (ou com o mouse) e mexa-se.
+
+O que precisa:
+
+- **Espaço:** área livre em volta de quem joga, sem móveis nem tapete solto.
+- **Distância:** cerca de 2 m da câmera. Basta aparecer da cintura para cima.
+- **Luz:** ambiente claro, de preferência sem uma janela forte atrás das crianças.
+- **Internet:** para abrir o jogo. A primeira vez baixa uns 20 MB (o detector de movimentos).
+
+Se algo falhar (câmera bloqueada, ocupada ou desconectada, gráficos desligados), a tela explica o
+que fazer. Se a câmera cair no meio da partida, o jogo espera e continua de onde parou.
+
+## Privacidade
+
+O vídeo é processado no próprio navegador e nunca é enviado. Não há servidor, cookies nem analytics.
+A biblioteca que detecta os movimentos, o MediaPipe, passou a mandar métricas de uso para o Google na
+versão 1.0: por isso ela fica **fixa na 0.10.35**, a última sem esse envio. O build falha se a
+telemetria voltar (`vite.config.ts`), e uma política de segurança (CSP) faz o navegador bloquear
+qualquer conexão para fora do site.
+
 ## Rodar localmente
 
 ```bash
@@ -14,7 +39,7 @@ npm run dev     # abre em http://localhost:5173
 
 A câmera só funciona em `localhost` ou em endereços `https`.
 
-## Estado atual: F5 (retrô, sons e jogável sem ler)
+## O que já funciona
 
 Fluxo completo: **Início → Jogadores → Calibração → Escolha do jogo → Contagem 3-2-1 → Partida →
 Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta à escolha).
@@ -35,6 +60,12 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
   vale 5 (com a cabeça ou as mãos), e cada 5 s sem ser atingido vale +1. Em 2 jogadores a tela
   é dividida por uma linha pontilhada, cada um com a sua chuva; quem invade o lado do outro
   ouve "volte para o seu lado". A queda acelera ao longo da rodada.
+- **Estátua!:** dança enquanto a música toca; quando ela para, vira estátua. Cada segundo parado vale
+  +1, e aguentar até o fim vale +3. Mexer não tira pontos. A tela também mostra quando parar, então
+  dá para jogar sem som.
+- **Imite!:** aparece uma pose de braços (avião, mãos na cintura, músculos…) e a criança a copia,
+  seguindo os braços desenhados em volta do corpo dela. Em 2 jogadores, os dois fazem a mesma pose e
+  ganham um extra se acertarem juntos.
 - **Resultado:** pontos subindo, de 1 a 3 estrelas, time somado (cooperativo) ou vencedor
   (competitivo).
 - **Configurações** (engrenagem no início ou no menu de jogos), salvas no navegador: dificuldade,
@@ -48,15 +79,19 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
 - **Sem precisar ler:** ao passar a mão num botão, a voz diz o nome dele; no resultado, a voz
   explica os dois botões. Pontos sobem com tiques, cada estrela chega com um "ding" e confete.
 - **Visual:** pixel font Press Start 2P (self-hosted) em títulos e números.
-- **Teclas do adulto:** `Espaço`/`P` pausa a partida, `Esc` volta, `1`/`2` escolhem nos menus,
+- **Teclas do adulto:** `Espaço`/`P` pausa a partida, `Esc` volta, `1` a `4` escolhem nos menus,
   `M` tira e põe o som.
 
 ## Criar um minijogo novo
 
 1. Crie uma pasta em `src/games/` com uma classe que implementa `Game` (`src/games/Game.ts`):
    `update(dt, now)`, `render(ctx, view, now)` e `scores`.
-2. Registre em `src/games/index.ts` (nome, frase de explicação falada, ícone e estrelas).
+2. Registre em `src/games/index.ts` (nome, frase de explicação falada, ícone e estrelas) e crie o
+   cartão em `index.html` (animação em `src/ui/screens/select.ts`).
 3. Use `src/games/common/` para as mãos (`Hands`, com colisão contínua) e os efeitos de acerto
    (`Effects`). Meça tudo em `shoulderWidth` do jogador (`playerUnit`), nunca em pixels fixos.
 
-Licença: MIT. Componentes de terceiros em [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+## Licença
+
+[MIT](LICENSE). Componentes de terceiros em [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md); o
+texto completo vai junto com o jogo publicado (Configurações → Licenças).

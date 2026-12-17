@@ -19,10 +19,11 @@ export class SettingsScreen implements Screen {
   readonly el = byId('screen-settings');
   readonly needsCamera = false;
   private readonly form = byId<HTMLFormElement>('settings-form');
-  /** Espelhar inverte as coordenadas: a calibração antiga deixa de valer. */
+  /** Espelhar inverte as coordenadas: a calibração antiga deixa de valer. (Trocar de câmera já apaga a calibração.) */
   private mirrorChanged = false;
 
   constructor(private readonly app: App) {
+    this.form.addEventListener('submit', (e) => e.preventDefault());
     this.el.querySelector('[data-action="back"]')!.addEventListener('click', () => this.back());
     this.el.querySelector('[data-action="reset"]')!.addEventListener('click', () => {
       const keepCamera = app.settings.cameraId;
@@ -42,7 +43,7 @@ export class SettingsScreen implements Screen {
     const prev = this.app.previousId;
     // Sem câmera aberta, as telas de jogo não fazem sentido: volta ao início.
     if (!this.app.cameraReady) this.app.go('start');
-    else if (this.mirrorChanged && this.app.players.some((p) => p.calibration)) this.app.go('calibration');
+    else if (prev === 'select' && (this.mirrorChanged || this.app.players.some((p) => !p.calibration))) this.app.go('calibration');
     else this.app.go(prev);
   }
 

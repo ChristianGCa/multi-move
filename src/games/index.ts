@@ -1,6 +1,8 @@
 import type { GameId, GameInfo } from './Game';
 import { BubblesGame } from './bubbles/BubblesGame';
 import { DodgeGame } from './dodge/DodgeGame';
+import { MimicGame } from './mimic/MimicGame';
+import { StatueGame } from './statue/StatueGame';
 
 /** Estrelas por pontos por minuto. */
 const perMinute = (score: number, seconds: number, two: number, three: number): 1 | 2 | 3 => {
@@ -27,6 +29,24 @@ export const games: Record<GameId, GameInfo> = {
     create: (env) => new DodgeGame(env),
     // Estrelas (~30 por minuto caindo) + 1 ponto a cada 5 s sem ser atingido.
     stars: (score, seconds) => perMinute(score, seconds, 8, 16),
+  },
+  statue: {
+    id: 'statue',
+    name: 'Estátua!',
+    intro: 'Dance com a música. Quando ela parar, vire estátua!',
+    icon: 'statue',
+    create: (env) => new StatueGame(env),
+    // Cada volta (~10 s) rende até 6 pontos parado, mais uns 2 ou 3 dançando.
+    stars: (score, seconds) => perMinute(score, seconds, 18, 34),
+  },
+  mimic: {
+    id: 'mimic',
+    name: 'Imite!',
+    intro: 'Faça com os braços a mesma pose do boneco!',
+    icon: 'mimic',
+    create: (env) => new MimicGame(env),
+    // Uma pose a cada ~5 s, valendo 2 ou 3 pontos.
+    stars: (score, seconds) => perMinute(score, seconds, 10, 20),
   },
 };
 

@@ -41,6 +41,11 @@
   box-sizing: border-box;
 }
 
+/* Vale mais que o display de qualquer classe (.btn, .screen…). */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -81,12 +86,6 @@ body {
   position: fixed;
   inset: 0;
   z-index: 1;
-}
-
-.screen[hidden],
-#hud[hidden],
-#crt[hidden] {
-  display: none;
 }
 
 .icon {
@@ -575,11 +574,34 @@ select {
   background: var(--ink);
 }
 
-#message-text {
-  max-width: 36ch;
-  font-size: 28px;
-  line-height: 1.35;
+#message-title {
+  max-width: 24ch;
   margin: 0;
+  color: var(--sun);
+}
+
+#message-text {
+  max-width: 44ch;
+  font-size: var(--t-l);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+}
+
+.noscript {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  margin: 0;
+  padding: 30vh 10vw;
+  background: var(--ink);
+  font-size: var(--t-l);
 }
 
 /* ---------- Moldura de TV antiga (opcional) ---------- */
@@ -634,7 +656,8 @@ h1,
 .score-label,
 .score-num,
 .side-btn span,
-.settings-panel h2 {
+.settings-panel h2,
+#message-title {
   font-family: var(--pixel);
   font-weight: 400;
   letter-spacing: 0;
@@ -683,6 +706,11 @@ h1 {
 
 .settings-panel h2 {
   font-size: clamp(18px, 2vw, 26px);
+}
+
+#message-title {
+  font-size: clamp(20px, 2.4vw, 34px);
+  line-height: 1.4;
 }
 
 /* ---------- Mudo ---------- */
@@ -748,4 +776,25 @@ h1 {
 .side-btn {
   height: min(30vh, 240px);
   gap: 10px;
+}
+
+/* Quatro jogos em 2×2: a criança alcança todos do lugar dela, e em 2P cada um
+ * tem dois cartões do seu lado. O vão é maior que a margem do gesto (3% da tela
+ * para cada lado), para um cartão não invadir o outro. */
+.tiles-games {
+  gap: 7vh 16vw;
+  align-content: center;
+}
+
+.tiles-games .tile {
+  height: min(26vh, 270px);
+  padding: 10px;
+  gap: 6px;
+}
+
+.tiles-games .card-anim {
+  flex: 1 1 0;
+  min-height: 0;
+  width: auto;
+  max-width: 100%;
 }

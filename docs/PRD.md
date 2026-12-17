@@ -1,7 +1,7 @@
 # MultiMove — Especificação do Produto (PRD)
 
 > Documento-fonte para gerar o jogo com Claude Code.
-> Versão 0.5 — 2026-12-16 (F5: fonte, música, mudo e voz nos botões)
+> Versão 0.7 — 2026-12-17 (minijogos Estátua! e Imite!)
 
 ## 1. Visão
 
@@ -29,7 +29,10 @@ com o **corpo inteiro** na frente da webcam do computador. Usado **em casa**
    ganha o ponto.
 5. **Feedback imediato** em todo acerto: som, partículas e número subindo.
 6. **Privacidade:** o vídeo **nunca sai do computador**. Sem servidor, sem
-   analytics, sem cookies de terceiros. Isso aparece escrito na tela inicial
+   analytics, sem cookies de terceiros. O MediaPipe 1.x manda métricas de uso
+   para o Google, sem opção para desligar: por isso ele fica fixo na 0.10.35, o
+   build falha se a telemetria voltar, e uma CSP bloqueia qualquer conexão para
+   fora do site. Isso aparece escrito na tela inicial
    (para pais e escolas).
 
 ## 3. Escopo do MVP
@@ -38,12 +41,13 @@ Incluído:
 - Tela inicial, configurações, calibração, seleção de 1 ou 2 jogadores.
 - Minijogo **Bolhas**.
 - Minijogo **Desvia!**
+- Minijogos **Estátua!** e **Imite!** (incluídos depois do MVP original).
 - Tela de resultado.
 - Configurações salvas no `localStorage`.
 - **Modo personagens** (seção 7.1): no lugar da imagem da câmera, um cenário
   pixelado com um personagem seguindo o corpo de cada criança.
 
-Fora do MVP (próximas versões): pular, agachar, estátua/imitar pose, modo
+Fora do MVP (próximas versões): pular, agachar, modo
 aventura (sequência de minijogos), outros idiomas, celular/tablet.
 
 ## 4. Fluxo de telas
@@ -80,18 +84,19 @@ Início ──► Jogadores (1 ou 2) ──► Calibração ──► Escolha do
   - **Muito perto** (ombros ocupam mais de 45% da largura): "Dê um passo para trás".
   - **Escuro** (luminância média baixa): "Acenda a luz".
   - **Ninguém detectado** por 5 s: dica com desenho da distância (~2 m).
-- Funciona **só com a parte de cima do corpo**, porque os dois minijogos do MVP
+- Funciona **só com a parte de cima do corpo**, porque os minijogos
   não precisam de pernas. Isso resolve salas pequenas e câmeras baixas de notebook.
 
 ### 4.4 Escolha do minijogo
-- Dois cartões grandes com animação em loop: Bolhas e Desvia!
+- Quatro cartões (2×2) com animação em loop: Bolhas, Desvia!, Estátua! e Imite!
+  Teclas `1` a `4`.
 - Selecionáveis com mouse/teclado **e** com gesto: manter **as duas mãos** sobre
   o cartão por 1,5 s (anel de progresso em volta das mãos). Assim a criança
   escolhe sozinha, e um braço passando por cima não escolhe nada. Com uma mão só,
   a voz pede "Coloque as duas mãos!".
 - Ao abrir cada tela, o gesto só vale depois de 1,5 s (tempo de ver e pensar).
 - Cartões médios (até ~300 px), centralizados e bem separados: cabem as duas
-  mãos, mas não ocupam a tela.
+  mãos, mas não ocupam a tela. O vão entre eles é maior que a margem do gesto.
 
 ### 4.5 Partida
 - HUD mínimo: tempo (barra que esvazia, não só número) e placar de cada jogador
@@ -164,6 +169,48 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 - **Pontuação:** estrelas mais 1 ponto a cada 5 s sem ser atingido.
 - **Dificuldade:** a velocidade de queda e a frequência sobem ao longo da
   rodada. O nível escolhido define o começo e o teto da curva.
+
+### 5.3 Estátua!
+**Ideia:** dançar enquanto a música toca; quando ela para, ninguém se mexe.
+
+- **Dança:** dura um tempo sorteado, para a parada ser surpresa. Mexer braços e
+  cabeça rende +1 a cada 2,2 SW percorridos (abaixo de 0,4 SW/s é só tremedeira).
+- **Estátua:** a música para, a tela "congela" e aparece ESTÁTUA! (dá para jogar
+  sem som). Depois de um tempo para reagir, cada segundo parado vale +1.
+  Aguentar até o fim sem mexer vale +3.
+- **Mexeu:** um ponto da parte de cima do corpo saiu do lugar além da folga por
+  150 ms seguidos. Os pulsos têm folga 1,4× maior, pontos mal vistos não contam
+  e a referência acompanha o corpo devagar (o balanço natural não conta). Não
+  tira pontos: só perde o bônus e recomeça o segundo.
+- **Dificuldade:**
+  | | Fácil | Médio | Difícil |
+  |---|---|---|---|
+  | Dança (s) | 4,5–7 | 3,5–7 | 2,5–7 |
+  | Tempo para reagir (s) | 1,3 | 1,0 | 0,8 |
+  | Tempo parado (s) | 3 | 4 | 5 |
+  | Folga (SW) | 0,35 | 0,26 | 0,19 |
+
+### 5.4 Imite!
+**Ideia:** aparece uma pose de braços, e a criança a copia.
+
+- A pose aparece num cartão com um boneco, é falada ("Mãos na cintura!") e os
+  braços pedidos são desenhados em volta do corpo da criança. Cada braço fica
+  verde quando acerta.
+- **Acerto:** compara a direção do braço e do antebraço, não a posição; funciona
+  com qualquer tamanho de criança. Mãos perto do corpo (cintura, cabeça) têm
+  folga 1,5× maior, mas o cotovelo precisa estar dobrado.
+- **Pontos:** 2 por pose, +1 se for rápida. O tempo acabou com um braço certo:
+  +1. Nada tira pontos.
+- **2 jogadores:** a mesma pose para os dois; se ambos acertam, "Juntos!" e +1
+  para cada um.
+- **Dificuldade:** o médio inclui poses com um braço diferente do outro, e o
+  difícil, poses como espantalho, Egito e bule.
+  | | Fácil | Médio | Difícil |
+  |---|---|---|---|
+  | Poses | 5 | 8 | 11 |
+  | Erro aceito | 38° | 31° | 25° |
+  | Segurar (s) | 0,6 | 0,8 | 1,0 |
+  | Tempo por pose (s) | 9 | 7 | 5,5 |
 
 ## 6. Identificação de jogadores
 
@@ -285,6 +332,8 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
     games/
       bubbles/
       dodge/
+      statue/
+      mimic/
       Game.ts    interface comum (init, update(dt, players), render, result)
     ui/          telas: start, players, calibration, select, result, settings
     avatar/      modo personagens: rig (pose → personagem), cenário, camada pixelada
@@ -295,11 +344,15 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
   docs/PRD.md
   ```
 - **Adicionar um minijogo** = criar uma pasta em `games/` implementando a
-  interface `Game`. Isso prepara o pulo, o agachamento e a estátua do futuro.
+  interface `Game`. Isso prepara o pulo e o agachamento do futuro.
 - **Desempenho:** precisa rodar a 30 fps de detecção em um notebook comum de
   ~5 anos atrás com o modelo `lite` e a câmera em 640×480.
 - **Erros tratados com tela amigável:** câmera negada, câmera em uso por outro
-  app, sem câmera, WebGL indisponível e navegador não suportado.
+  app, sem câmera, WebGL indisponível (o MediaPipe precisa dele mesmo na CPU),
+  navegador não suportado, detector que não carrega ou para, e câmera
+  desconectada durante o jogo. Cada um tem ícone, voz ("Chame um adulto para
+  ajudar"), explicação para o adulto, "Tentar de novo" (continua de onde parou)
+  e "Início".
 
 ## 10. Distribuição e código aberto
 

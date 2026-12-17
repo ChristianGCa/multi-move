@@ -1,10 +1,13 @@
 import type { App } from '../../core/app';
 import type { Screen } from '../../core/screen';
+import { gameList } from '../../games';
 import type { GameId } from '../../games/Game';
+import { drawFigure } from '../../games/mimic/figure';
+import { POSES } from '../../games/mimic/poses';
 import { palette } from '../../theme/palette';
 import { byId } from '../dom';
 
-/** Escolha do minijogo (PRD §4.4): dois cartões com animação em loop, por gesto, mouse ou teclado. */
+/** Escolha do minijogo (PRD §4.4): um cartão por jogo, com animação em loop, por gesto, mouse ou teclado. */
 export class SelectScreen implements Screen {
   readonly el = byId('screen-select');
   readonly needsCamera = true;
@@ -38,8 +41,9 @@ export class SelectScreen implements Screen {
   }
 
   onKey(e: KeyboardEvent): boolean {
-    if (e.key === '1' || e.key === '2') {
-      this.choose(e.key === '1' ? 'bubbles' : 'dodge');
+    const game = /^[1-9]$/.test(e.key) ? gameList[Number(e.key) - 1] : undefined;
+    if (game) {
+      this.choose(game.id);
       return true;
     }
     return false;
@@ -100,6 +104,33 @@ function drawCardAnim(canvas: HTMLCanvasElement, id: GameId, now: number): void 
         ctx.fillRect(x - 3, y - 3, 2, 2);
       }
     }
+  } else if (id === 'statue') {
+    // Dança com notas e, de repente, congela.
+    const frozen = t % 4 > 2.4;
+    const step = Math.floor(t * 4);
+    if (frozen) {
+      ctx.fillStyle = palette.sea;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = palette.cyan;
+      for (let i = 0; i < 12; i++) ctx.fillRect(i * 8, 0, 6, 4 + ((i * 7) % 9));
+      kid(48, true);
+    } else {
+      kid(48 + (step % 2 ? 5 : -5), step % 4 < 2);
+      for (let i = 0; i < 4; i++) {
+        const phase = (t * 0.6 + i / 4) % 1;
+        const x = i % 2 ? 76 + (i % 3) * 4 : 12 + i * 4;
+        const y = 58 - phase * 52;
+        ctx.fillStyle = [palette.sun, palette.pink, palette.leaf, palette.cyan][i];
+        ctx.fillRect(x, y, 4, 3);
+        ctx.fillRect(x + 3, y - 8, 2, 10);
+      }
+    }
+  } else if (id === 'mimic') {
+    // O boneco muda de pose, e a criança copia logo depois.
+    const poses = POSES.medium;
+    const at = (time: number) => poses[Math.floor(time / 1.6) % poses.length];
+    drawFigure(ctx, 26, 28, 12, at(t), palette.fog, palette.sun);
+    drawFigure(ctx, 70, 28, 12, at(Math.max(0, t - 0.6)), palette.orange, palette.orange);
   } else {
     const kx = 48 + Math.sin(t * 1.6) * 24;
     kid(kx, false);

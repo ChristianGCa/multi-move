@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Jogo de movimento pela webcam para crianças de 5 a 10 anos. Nenhuma imagem sai do computador." />
     <title>MultiMove</title>
   </head>
   <body>
@@ -48,7 +49,7 @@
 
     <section id="screen-select" class="screen menu">
       <h2 class="prompt"><i data-icon="hand" data-size="48" data-color="#ffd23f"></i>Escolha um jogo!</h2>
-      <div class="tiles">
+      <div class="tiles tiles-games">
         <button class="tile game-card" type="button" data-gesture data-game="bubbles" data-say="Bolhas!">
           <canvas class="card-anim" data-anim="bubbles"></canvas>
           <span class="tile-name">Bolhas</span>
@@ -56,6 +57,14 @@
         <button class="tile game-card" type="button" data-gesture data-game="dodge" data-say="Desvia!">
           <canvas class="card-anim" data-anim="dodge"></canvas>
           <span class="tile-name">Desvia!</span>
+        </button>
+        <button class="tile game-card" type="button" data-gesture data-game="statue" data-say="Estátua!">
+          <canvas class="card-anim" data-anim="statue"></canvas>
+          <span class="tile-name">Estátua!</span>
+        </button>
+        <button class="tile game-card" type="button" data-gesture data-game="mimic" data-say="Imite!">
+          <canvas class="card-anim" data-anim="mimic"></canvas>
+          <span class="tile-name">Imite!</span>
         </button>
       </div>
       <nav class="adult-bar">
@@ -83,10 +92,11 @@
           <h2>Configurações</h2>
           <p>Para o adulto. Tudo fica salvo neste navegador.</p>
         </header>
-        <form id="settings-form" onsubmit="return false"></form>
+        <form id="settings-form"></form>
         <footer>
           <button type="button" class="btn btn-small" data-action="back">← Voltar</button>
           <button type="button" class="link" data-action="reset">Restaurar o padrão</button>
+          <a class="link" href="./licenses.txt" target="_blank" rel="noopener">Licenças</a>
         </footer>
       </div>
     </section>
@@ -94,10 +104,17 @@
     <!-- Cursores das mãos: por cima dos menus. -->
     <canvas id="overlay"></canvas>
 
-    <section id="message" class="screen message" hidden>
+    <section id="message" class="screen message" role="alert" hidden>
+      <div id="message-icon"></div>
+      <h2 id="message-title" hidden></h2>
       <p id="message-text"></p>
-      <button id="retry-btn" class="btn" type="button" hidden>Tentar de novo</button>
+      <div id="message-actions" class="message-actions" hidden>
+        <button id="retry-btn" class="btn" type="button">Tentar de novo</button>
+        <button id="home-btn" class="link" type="button">← Início</button>
+      </div>
     </section>
+
+    <noscript><p class="noscript">O MultiMove precisa de JavaScript. Ligue-o nas configurações do navegador.</p></noscript>
 
     <div id="crt" hidden></div>
 
@@ -114,6 +131,7 @@
     <!-- Mudo (tecla M): para o adulto, em qualquer tela. -->
     <button id="mute-btn" class="mute-btn" type="button" aria-pressed="false" aria-label="Tirar o som (M)"></button>
 
+    <script src="/boot-check.js"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

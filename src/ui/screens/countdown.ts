@@ -29,7 +29,7 @@ export class CountdownScreen implements Screen {
     }
     this.started = now;
     this.spoken = -1;
-    this.app.voice.say(`${games[id].name}! ${games[id].intro}`);
+    this.app.voice.say(`${games[id].name.replace(/!$/, '')}! ${games[id].intro}`);
   }
 
   update(_dt: number, now: number): void {
