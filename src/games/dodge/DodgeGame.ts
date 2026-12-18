@@ -12,7 +12,7 @@ import type { Game, GameEnv } from '../Game';
 import { Bonks } from './bonk';
 import { blockSprite, starSprite } from './sprites';
 
-// Todas as medidas em SW (shoulderWidth do jogador), PRD §5.2.
+// Todas as medidas em SW (shoulderWidth do jogador), docs/games/dodge.md.
 
 /**
  * Hitbox do jogador: um círculo do tamanho da cabeça (o raio estável do
@@ -105,7 +105,7 @@ export function headHit(p: Player): Head | null {
 }
 
 /**
- * Desvia! (PRD §5.2): blocos caem do céu (com sombra de aviso antes) e a
+ * Desvia! (docs/games/dodge.md): blocos caem do céu (com sombra de aviso antes) e a
  * criança vai para os lados para desviar. Estrelas valem pontos, pegas com a
  * cabeça ou as mãos. Ficar 5 s sem ser atingido também vale ponto.
  */
@@ -234,7 +234,7 @@ export class DodgeGame implements Game {
   }
 
   /**
-   * Justiça (PRD §5.2, colisão justa): com um bloco novo em `x`, a criança
+   * Justiça (docs/games/dodge.md, colisão justa): com um bloco novo em `x`, a criança
    * ainda consegue sair de baixo de tudo andando devagar, antes de cada bloco
    * chegar na cabeça? Cada bloco tem o seu tempo até o impacto (os que já
    * estão caindo dão menos tempo que o novo).
@@ -311,7 +311,7 @@ export class DodgeGame implements Game {
     this.nextStar[i] = now + lv.starEvery * rand(0.7, 1.3);
   }
 
-  /** 2P: avisa quando alguém entra no lado do outro (PRD §5.2). */
+  /** 2P: avisa quando alguém entra no lado do outro (docs/games/dodge.md). */
   private checkSide(p: Player, i: number, now: number): void {
     const st = this.state[i];
     if (this.env.players.length < 2 || !p.center || !p.isPresent(now)) {

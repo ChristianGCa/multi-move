@@ -53,7 +53,7 @@ interface PlayerState {
 }
 
 /**
- * Estátua! (PRD §5.3): dançar enquanto a música toca e parar quando ela para.
+ * Estátua! (docs/games/statue.md): dançar enquanto a música toca e parar quando ela para.
  * Mexer não tira pontos: só perde o bônus e recomeça a contar o segundo.
  */
 export class StatueGame implements Game {

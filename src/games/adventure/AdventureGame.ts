@@ -46,7 +46,7 @@ interface Rider {
 }
 
 /**
- * Aventura (PRD §5.5): um skatista visto de costas desce a orla. A criança vai
+ * Aventura (docs/games/adventure.md): um skatista visto de costas desce a orla. A criança vai
  * para os lados para trocar de pista e pula para ele pular. As setas do teclado
  * também controlam, para testar sem se mexer.
  */

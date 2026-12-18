@@ -1,7 +1,7 @@
 import type { Difficulty } from '../../settings';
 
 /*
- * Regras da Aventura (PRD §5.5), sem nada de desenho: a pista com obstáculos e
+ * Regras da Aventura (docs/games/adventure.md), sem nada de desenho: a pista com obstáculos e
  * estrelas, e o skatista andando nela. Distâncias em metros do mundo do jogo
  * (não são pixels nem medidas da criança: ver control.ts para isso).
  */

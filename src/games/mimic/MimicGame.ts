@@ -47,7 +47,7 @@ interface PlayerState {
 }
 
 /**
- * Imite! (PRD §5.4): aparece uma pose de braços, e cada criança a copia. Os
+ * Imite! (docs/games/mimic.md): aparece uma pose de braços, e cada criança a copia. Os
  * braços pedidos aparecem em volta do corpo dela, como na calibração. Se o
  * tempo acaba, vem outra pose, sem perder pontos.
  */

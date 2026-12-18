@@ -3,7 +3,7 @@
 Jogo web de movimento corporal pela webcam para crianças de 5 a 10 anos.
 Todo o processamento acontece no navegador: nenhuma imagem sai do computador.
 
-Especificação: [`docs/PRD.md`](docs/PRD.md).
+Especificação: [`docs/PRD.md`](docs/PRD.md), com um documento por minijogo em [`docs/games/`](docs/games/).
 
 ## Como jogar
 
@@ -96,6 +96,8 @@ usa `A`, `D` e `W`).
 
 ## Criar um minijogo novo
 
+0. Escreva a especificação em `docs/games/<id>.md` a partir de
+   [`docs/games/_TEMPLATE.md`](docs/games/_TEMPLATE.md) e inclua no índice do PRD (§5).
 1. Crie uma pasta em `src/games/` com uma classe que implementa `Game` (`src/games/Game.ts`):
    `update(dt, now)`, `render(ctx, view, now)` e `scores`.
 2. Registre em `src/games/index.ts` (nome, frase de explicação, ícone e estrelas) e crie o

@@ -17,7 +17,7 @@ const HANDS = [
   [LM.rightWrist, LM.rightIndex, LM.rightPinky],
 ] as const;
 
-/** Ponto da mão: média de pulso, indicador e mindinho visíveis (PRD §5.1). */
+/** Ponto da mão: média de pulso, indicador e mindinho visíveis (docs/games/bubbles.md). */
 export function handPoint(body: Body, side: 0 | 1): Vec | null {
   const pts = HANDS[side].map((i) => body[i]).filter((p) => p.v >= 0.5);
   if (body[HANDS[side][0]].v < 0.5 || pts.length === 0) return null;
