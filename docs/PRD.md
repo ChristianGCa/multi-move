@@ -1,7 +1,7 @@
 # MultiMove — Especificação do Produto (PRD)
 
 > Documento-fonte para gerar o jogo com Claude Code.
-> Versão 0.8 — 2026-12-17 (sem voz: só sons sintetizados)
+> Versão 0.9 — 2026-12-17 (minijogo Aventura, em 3D)
 
 ## 1. Visão
 
@@ -43,13 +43,14 @@ Incluído:
 - Minijogo **Bolhas**.
 - Minijogo **Desvia!**
 - Minijogos **Estátua!** e **Imite!** (incluídos depois do MVP original).
+- Minijogo **Aventura**, em 3D (incluído depois do MVP original).
 - Tela de resultado.
 - Configurações salvas no `localStorage`.
 - **Modo personagens** (seção 7.1): no lugar da imagem da câmera, um cenário
   pixelado com um personagem seguindo o corpo de cada criança.
 
-Fora do MVP (próximas versões): pular, agachar, modo
-aventura (sequência de minijogos), outros idiomas, celular/tablet.
+Fora do MVP (próximas versões): agachar, sequência
+de minijogos, outros idiomas, celular/tablet.
 
 ## 4. Fluxo de telas
 
@@ -91,8 +92,8 @@ Início ──► Jogadores (1 ou 2) ──► Calibração ──► Escolha do
   não precisam de pernas. Isso resolve salas pequenas e câmeras baixas de notebook.
 
 ### 4.4 Escolha do minijogo
-- Quatro cartões (2×2) com animação em loop: Bolhas, Desvia!, Estátua! e Imite!
-  Teclas `1` a `4`.
+- Cinco cartões (três em cima, dois embaixo) com animação em loop: Bolhas,
+  Desvia!, Estátua!, Imite! e Aventura. Teclas `1` a `5`.
 - Selecionáveis com mouse/teclado **e** com gesto: manter **as duas mãos** sobre
   o cartão por 1,5 s (anel de progresso em volta das mãos). Assim a criança
   escolhe sozinha, e um braço passando por cima não escolhe nada. Com uma mão só,
@@ -215,6 +216,38 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
   | Segurar (s) | 0,6 | 0,8 | 1,0 |
   | Tempo por pose (s) | 9 | 7 | 5,5 |
 
+### 5.5 Aventura
+**Ideia:** um skatista 3D, visto de costas, desce a orla sem parar; a criança é o
+controle. Ele não copia os movimentos dela: troca de pista e pula quando ela faz isso.
+
+- **Lados:** três pistas. A criança troca de pista ao andar ou se inclinar 0,55 SW
+  para o lado (medido nos ombros, a partir de `homeX`) e volta ao meio ao chegar a
+  0,33 SW dele.
+- **Pulo:** nariz e ombros sobem juntos pelo menos 0,2 SW acima da altura normal
+  (mediana de 1,4 s), depressa (0,13 SW em 170 ms). Levantar os braços, balançar a
+  cabeça ou ficar na ponta dos pés não conta. Não precisa ver as pernas.
+- **Obstáculos:**
+  | Objeto | O que fazer | Efeito |
+  |---|---|---|
+  | Carrinho de pipoca, caixotes | desviar | bater: −2 (mínimo 0), pirueta e 1,5 s devagar, sem bater de novo |
+  | Cavalete, cones (seta verde) | pular ou desviar | pulou: +1; bateu: igual acima |
+  | Rampa | entrar nela | voo com estrelas no caminho |
+- **Estrelas:** +1, e a grande +5. As fileiras de estrelas mostram o caminho livre.
+- **Pista justa:** sempre há um caminho. No fácil e no médio, ele muda no máximo
+  uma pista por fileira. A primeira fileira ensina a desviar e a segunda, a pular.
+- **Dificuldade** (do começo ao fim da rodada):
+  | | Fácil | Médio | Difícil |
+  |---|---|---|---|
+  | Velocidade (m/s no jogo) | 9–12 | 11–16 | 13–20 |
+  | Tempo entre fileiras (s) | 2,7–2,1 | 2,1–1,5 | 1,7–1,15 |
+- **2 jogadores:** tela dividida ao meio, com a mesma pista para os dois.
+- **Telinha da câmera** com as três zonas: a criança vê onde está e qual pista vale.
+  No modo personagens, ela mostra os personagens.
+- **Visual:** orla ao pôr do sol, montada em código (Three.js), com o personagem
+  escolhido nas configurações.
+- **Teclado:** `←`, `→` e `↑` (segundo jogador: `A`, `D` e `W`). Na tela inicial há
+  um teste só com o teclado, sem câmera.
+
 ## 6. Identificação de jogadores
 
 - MediaPipe com `numPoses` igual ao número de jogadores. Medido na F0: procurar
@@ -315,7 +348,7 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
 ## 9. Arquitetura técnica
 
 - **Stack:** Vite + TypeScript, Canvas 2D, sem framework de UI. Three.js só
-  para os personagens 3D (seção 7.1). Não usar engine
+  para os personagens 3D (seção 7.1) e a Aventura (seção 5.5). Não usar engine
   de jogo no MVP; um game loop próprio com `requestAnimationFrame` basta.
 - **Pose:** `@mediapipe/tasks-vision` (PoseLandmarker), modo `VIDEO`, GPU
   delegate com fallback para CPU. Os arquivos **wasm e `.task` do modelo ficam no
@@ -336,6 +369,7 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
       dodge/
       statue/
       mimic/
+      adventure/
       Game.ts    interface comum (init, update(dt, players), render, result)
     ui/          telas: start, players, calibration, select, result, settings
     avatar/      modo personagens: rig (pose → personagem), cenário, camada pixelada
@@ -346,7 +380,7 @@ desviar. Estrelas também caem, e pegá-las com a cabeça ou as mãos dá pontos
   docs/PRD.md
   ```
 - **Adicionar um minijogo** = criar uma pasta em `games/` implementando a
-  interface `Game`. Isso prepara o pulo e o agachamento do futuro.
+  interface `Game`.
 - **Desempenho:** precisa rodar a 30 fps de detecção em um notebook comum de
   ~5 anos atrás com o modelo `lite` e a câmera em 640×480.
 - **Erros tratados com tela amigável:** câmera negada, câmera em uso por outro

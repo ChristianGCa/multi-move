@@ -1,4 +1,5 @@
 import type { GameId, GameInfo } from './Game';
+import { AdventureGame, preloadAdventure } from './adventure/AdventureGame';
 import { BubblesGame } from './bubbles/BubblesGame';
 import { DodgeGame } from './dodge/DodgeGame';
 import { MimicGame } from './mimic/MimicGame';
@@ -47,6 +48,17 @@ export const games: Record<GameId, GameInfo> = {
     create: (env) => new MimicGame(env),
     // Uma pose a cada ~5 s, valendo 2 ou 3 pontos.
     stars: (score, seconds) => perMinute(score, seconds, 10, 20),
+  },
+  adventure: {
+    id: 'adventure',
+    name: 'Aventura',
+    intro: 'Vá para os lados para desviar e pule para saltar!',
+    icon: 'adventure',
+    // Parado no meio, as estrelas do caminho já rendem uns 25 por minuto.
+    // Se falhar, a partida tenta de novo e explica.
+    preload: () => void preloadAdventure().catch(() => {}),
+    create: (env) => new AdventureGame(env),
+    stars: (score, seconds) => perMinute(score, seconds, 30, 60),
   },
 };
 

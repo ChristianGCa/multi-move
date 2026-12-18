@@ -11,11 +11,13 @@ export class StartScreen implements Screen {
 
   constructor(private readonly app: App) {
     byId('start-play').addEventListener('click', () => void this.play());
+    byId('start-keys').addEventListener('click', () => app.startKeyboardTest());
     byId('start-settings').addEventListener('click', () => app.go('settings'));
   }
 
   enter(): void {
     this.app.stopCamera();
+    this.app.keyboardTest = false;
   }
 
   private async play(): Promise<void> {

@@ -27,6 +27,11 @@ export class SelectScreen implements Screen {
   }
 
   enter(): void {
+    // Teste pelo teclado: não há câmera para escolher por gesto.
+    if (this.app.keyboardTest) {
+      queueMicrotask(() => this.app.go('start'));
+      return;
+    }
     // Sem jogadores calibrados (ex.: voltou das configurações sem câmera), recomeça pelo começo.
     if (!this.app.players.length || this.app.players.some((p) => !p.calibration)) {
       queueMicrotask(() => this.app.go(this.app.players.length ? 'calibration' : 'players'));
@@ -130,6 +135,54 @@ function drawCardAnim(canvas: HTMLCanvasElement, id: GameId, now: number): void 
     const at = (time: number) => poses[Math.floor(time / 1.6) % poses.length];
     drawFigure(ctx, 26, 28, 12, at(t), palette.fog, palette.sun);
     drawFigure(ctx, 70, 28, 12, at(Math.max(0, t - 0.6)), palette.orange, palette.orange);
+  } else if (id === 'adventure') {
+    // Rua em perspectiva com o skatista de costas: troca de pista e pula.
+    ctx.fillStyle = palette.pink;
+    ctx.fillRect(0, 0, W, 22);
+    ctx.fillStyle = palette.sun;
+    ctx.fillRect(22, 10, 12, 12);
+    ctx.fillStyle = palette.leaf;
+    ctx.fillRect(0, 22, W, H - 22);
+    ctx.fillStyle = palette.sea;
+    ctx.fillRect(0, 22, 30, 12);
+    const row = (y: number, half: number, c: string) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(Math.round(48 - half), y, Math.round(half * 2), 1);
+    };
+    for (let y = 22; y < H; y++) {
+      const z = (y - 20) / (H - 20);
+      row(y, 4 + z * 40, palette.stone);
+      if (Math.floor(1.6 / z + t * 4) % 2) {
+        ctx.fillStyle = palette.paper;
+        for (const d of [-1, 1]) ctx.fillRect(Math.round(48 + d * z * 14), y, Math.ceil(z * 2), 1);
+      }
+    }
+    const cycle = t % 4;
+    const ease = (a: number) => Math.max(0, Math.min(1, (cycle - a) * 4));
+    const lane = ease(0.7) - ease(2.2);
+    const hop = cycle > 2.9 && cycle < 3.6 ? Math.sin(((cycle - 2.9) / 0.7) * Math.PI) * 14 : 0;
+    // Caixa no meio (desviar) e cavalete (pular).
+    const near = (hit: number) => (cycle - hit + 1.4) / 1.4;
+    const thing = (p: number, tall: boolean) => {
+      if (p <= 0.1 || p > 1.25) return;
+      const z = p * p;
+      const s = 3 + z * 17;
+      const y = 22 + z * 36;
+      ctx.fillStyle = tall ? palette.sand : palette.orange;
+      ctx.fillRect(Math.round(48 - s / 2), Math.round(y - (tall ? s : s * 0.4)), Math.round(s), Math.round(tall ? s : s * 0.4));
+      ctx.fillStyle = palette.paper;
+      ctx.fillRect(Math.round(48 - s / 2), Math.round(y - (tall ? s * 0.6 : s * 0.25)), Math.round(s), 2);
+    };
+    thing(near(1.2), true);
+    thing(near(3.25), false);
+    const x = Math.round(48 + lane * 26);
+    const y = Math.round(-hop);
+    ctx.fillStyle = palette.night;
+    ctx.fillRect(x - 7, 60 + y, 14, 2);
+    ctx.save();
+    ctx.translate(0, y - 4);
+    kid(x, hop > 2);
+    ctx.restore();
   } else {
     const kx = 48 + Math.sin(t * 1.6) * 24;
     kid(kx, false);

@@ -27,6 +27,8 @@ export type IconName =
   | 'music'
   | 'statue'
   | 'mimic'
+  | 'adventure'
+  | 'jump'
   | 'camera'
   | 'cameraOff'
   | 'computer';
@@ -321,6 +323,36 @@ export function drawIcon(ctx: Ctx, name: IconName, cx: number, cy: number, size:
       figure(ctx, l + s * 0.26, t + s * 0.12, s * 0.76, 'up');
       ctx.globalAlpha = 0.5;
       figure(ctx, l + s * 0.74, t + s * 0.12, s * 0.76, 'up');
+      break;
+
+    case 'adventure':
+      // Boneco em cima de um skate, com risquinhos de velocidade.
+      figure(ctx, cx + s * 0.06, t + s * 0.02, s * 0.72, 'up');
+      ctx.beginPath();
+      ctx.moveTo(l + s * 0.14, t + s * 0.74);
+      ctx.lineTo(l + s * 0.24, t + s * 0.8);
+      ctx.lineTo(l + s * 0.88, t + s * 0.8);
+      ctx.lineTo(l + s * 0.98, t + s * 0.74);
+      for (const y of [0.3, 0.46]) {
+        ctx.moveTo(l, t + s * y);
+        ctx.lineTo(l + s * 0.18, t + s * y);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      for (const x of [0.34, 0.78]) {
+        ctx.moveTo(l + s * x, t + s * 0.91);
+        ctx.arc(l + s * x, t + s * 0.91, s * 0.07, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      break;
+
+    case 'jump':
+      figure(ctx, l + s * 0.36, t + s * 0.06, s * 0.66, 'up');
+      arrow(ctx, l + s * 0.82, t + s * 0.8, l + s * 0.82, t + s * 0.12, s * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(l + s * 0.14, t + s * 0.94);
+      ctx.lineTo(l + s * 0.58, t + s * 0.94);
+      ctx.stroke();
       break;
 
     case 'camera':

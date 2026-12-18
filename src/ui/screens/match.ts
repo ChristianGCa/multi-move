@@ -50,6 +50,7 @@ export class MatchScreen implements Screen {
       frame: this.app.frameSize,
       visible: () => this.app.view.visibleFrame(this.app.canvas.width, this.app.canvas.height),
       settings: s,
+      keyboard: this.app.keyboardTest,
       sfx: this.app.sfx,
       music: (on) => {
         this.musicOn = on;
@@ -88,7 +89,8 @@ export class MatchScreen implements Screen {
     if (!this.game) return;
     const players = this.app.players;
 
-    const lost = players.find((p) => p.lostMs(now) > LOST_PAUSE_MS);
+    // No teste pelo teclado não há ninguém na câmera: nunca pausa sozinho.
+    const lost = this.app.keyboardTest ? undefined : players.find((p) => p.lostMs(now) > LOST_PAUSE_MS);
     if (lost && !this.autoPaused) {
       this.setPaused(true, true);
       this.allBackSince = null;
@@ -181,7 +183,7 @@ export class MatchScreen implements Screen {
       this.setPaused(!this.paused, false);
       return true;
     }
-    return false;
+    return !this.paused && !this.autoPaused && !!this.game?.onKey?.(e);
   }
 
   back(): void {

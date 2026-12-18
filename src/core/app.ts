@@ -65,6 +65,8 @@ export class App {
   detector: PoseDetector | null = null;
   tracker: PlayerTracker | null = null;
   cameraReady = false;
+  /** Teste pelo teclado: joga sem câmera, com as setas. */
+  keyboardTest = false;
 
   private screens = new Map<ScreenId, Screen>();
   private current: Screen | null = null;
@@ -428,6 +430,15 @@ export class App {
     this.trackerCamera = this.cameraKey;
   }
 
+  /** Começa a Aventura sem câmera, controlada pelas setas (para testar sem se mexer). */
+  startKeyboardTest(): void {
+    this.keyboardTest = true;
+    this.tracker = new PlayerTracker(playerColors, 1, 640, 480);
+    this.trackerCamera = '';
+    this.session.game = 'adventure';
+    this.go('countdown');
+  }
+
   private detectFailures = 0;
 
   /** Um quadro com erro não para o jogo; muitos seguidos, sim: o detector quebrou e precisa recomeçar. */
@@ -461,6 +472,7 @@ export class App {
   }
 
   get frameSize(): { w: number; h: number } {
+    if (this.keyboardTest) return this.tracker!.frame;
     return { w: this.video.videoWidth, h: this.video.videoHeight };
   }
 

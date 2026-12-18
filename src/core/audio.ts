@@ -228,6 +228,38 @@ export class Sfx {
     this.tone(660, 990, 90, 'triangle', 0.18);
   }
 
+  /** Aventura: estrelas em seguida sobem a escala (pentatônica: sempre soa bem). */
+  coin(step: number): void {
+    const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+    const f = 784 * 2 ** (scale[Math.min(step, scale.length - 1)] / 12);
+    this.tone(f, f, 90, 'square', 0.12);
+    this.tone(f * 2, f * 2, 70, 'triangle', 0.08, 30);
+  }
+
+  /** Skate saltando. */
+  jump(): void {
+    this.tone(260, 780, 190, 'square', 0.13);
+  }
+
+  /** Voo da rampa: sobe mais e brilha. */
+  ramp(): void {
+    this.tone(260, 1320, 380, 'square', 0.13);
+    [1047, 1319, 1568].forEach((f, i) => this.tone(f, f, 90, 'triangle', 0.12, 160 + i * 80));
+  }
+
+  /** Rodinhas batendo no chão. */
+  land(): void {
+    this.tone(170, 80, 90, 'triangle', 0.3);
+    const now = this.time;
+    if (now !== null) this.noise('sfx', now, 0.07, 0.14, 'bandpass', 900);
+  }
+
+  /** Deslizando para outra pista. */
+  swish(): void {
+    const now = this.time;
+    if (now !== null) this.noise('sfx', now, 0.14, 0.12, 'bandpass', 2400);
+  }
+
   /** Estátua!: a música "congela" (desce de uma vez e tilinta). */
   freeze(): void {
     this.tone(1400, 180, 260, 'square', 0.18);

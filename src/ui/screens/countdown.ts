@@ -26,6 +26,7 @@ export class CountdownScreen implements Screen {
       queueMicrotask(() => this.app.go('select'));
       return;
     }
+    games[id].preload?.();
     this.started = now;
     this.lastStep = -1;
   }
