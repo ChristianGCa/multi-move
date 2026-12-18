@@ -23,9 +23,11 @@ também caem, e pegá-las com a cabeça ou com as mãos dá pontos.
   | Bloco/pedra (com carinha emburrada: para desviar, não para dar medo) | se acertar: pisca, "bonk" (animação de desenho animado: POW!, galo, estrelinhas), −2 pontos (mínimo 0) e 1 s de invencibilidade |
   | Estrela | +1 ponto |
   | Estrela grande (rara) | +5 pontos |
-- **Sinal prévio:** antes de cada bloco cair, aparece uma sombra no topo para dar
-  tempo de reagir: 1,2 s no fácil, 1,0 s no médio e 0,8 s no difícil (nunca menos).
-  A sombra cresce e pisca mais rápido perto da queda, com uma setinha para baixo.
+- **Sinal prévio:** antes de cair, o bloco **entra devagar pelo topo** até mostrar
+  75% dele, balançando cada vez mais rápido, com uma setinha piscando embaixo:
+  1,5 s no fácil, 1,2 s no médio e 0,95 s no difícil (nunca menos de 0,8 s).
+- **Queda suave:** depois do aviso, o bloco começa devagar e acelera até a
+  velocidade de queda em 0,7 s.
 - **Queda justa:** um bloco só cai se a criança conseguir sair de baixo de todos
   andando devagar (1,2 SW/s) antes de cada um chegar na cabeça.
 - **Colisão justa:** só 70% do bloco desenhado conta na colisão. Para as estrelas,
@@ -42,7 +44,22 @@ jogador cruza o meio, aparece o aviso "Volte para o seu lado".
 
 ## Dificuldade
 A velocidade de queda e a frequência sobem ao longo da rodada. O nível escolhido
-define o começo e o teto da curva, além do tempo da sombra (acima).
+define o começo e o teto da curva, além do tempo do aviso (acima).
+
+| | Fácil | Médio | Difícil |
+|---|---|---|---|
+| Velocidade máxima de queda (SW/s, começo–fim) | 1,25–2,0 | 1,8–2,8 | 2,4–3,7 |
+| Intervalo entre blocos (s, começo–fim) | 1,9–1,2 | 1,45–0,85 | 1,1–0,62 |
+| Aviso (s) | 1,5 | 1,2 | 0,95 |
+
+Simulação (criança parada com a cabeça a 150 px num frame de 480 px): do bloco
+aparecer até chegar na cabeça, ~2,4 s no fácil, ~1,9 s no médio e ~1,6 s no
+difícil. Fugindo a 1,2 SW/s, nenhuma batida em nenhum nível.
+
+## Decisões e notas de teste
+- 2026-12-18: no teste (fácil), os blocos caíam rápido demais. Agora eles aparecem
+  devagar no topo e aceleram suavemente; velocidades ~20% menores, blocos mais
+  espaçados e aviso mais longo. Falta conferir com crianças.
 
 ## Estrelas
 | 2 estrelas | 3 estrelas | Origem |

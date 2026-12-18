@@ -48,6 +48,24 @@ export const POSES: Record<Difficulty, ArmPose[]> = {
 
 export const flip = (p: ArmPose): ArmPose => ({ ...p, left: p.right, right: p.left });
 
+/** Diferença entre dois ângulos (0–180°). */
+const turn = (a: number, b: number): number => {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+};
+
+/**
+ * Quão diferentes são duas poses, como aparecem na tela: soma das diferenças
+ * de ângulo dos dois braços (braço e antebraço). Até SIMILAR_POSE, parecem a
+ * mesma para a criança (ex.: Pra cima e Forte, 170; Oi! e Bule, 80).
+ */
+export function poseDistance(a: ArmPose, b: ArmPose): number {
+  const arm = (x: Arm, y: Arm) => turn(x.upper, y.upper) + turn(x.fore, y.fore);
+  return arm(a.left, b.left) + arm(a.right, b.right);
+}
+
+export const SIMILAR_POSE = 200;
+
 /** Direção na tela (y para baixo) de um ângulo de braço. `side`: -1 = esquerda da tela, 1 = direita. */
 export function direction(deg: number, side: -1 | 1): Vec {
   const a = (deg * Math.PI) / 180;
@@ -56,7 +74,7 @@ export function direction(deg: number, side: -1 | 1): Vec {
 
 /** Em dúvida (braço mal visto), não conta como certo, mas o limite é baixo. */
 const MIN_VIS = 0.3;
-const LOOSE_FACTOR = 1.5;
+const LOOSE_FACTOR = 1.3;
 /** Com a folga maior, o cotovelo tem que estar mesmo dobrado (graus): braço caído não é mão na cintura. */
 const LOOSE_MIN_BEND = 40;
 /** Braço pedido mais para baixo que isso é só um braço solto: acertar não mostra que a criança tentou. */

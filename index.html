@@ -86,6 +86,20 @@
       </nav>
     </section>
 
+    <!-- Partida: o jogo é desenhado no canvas; aqui só os botões da pausa (gesto ou mouse). -->
+    <section id="screen-match" class="screen match">
+      <div id="match-pause" class="match-pause" hidden>
+        <button id="match-resume" class="side-btn left" type="button" data-gesture>
+          <i data-icon="play" data-size="64" data-color="#1a1226"></i>
+          <span>Continuar</span>
+        </button>
+        <button id="match-quit" class="side-btn right" type="button" data-gesture>
+          <i data-icon="back" data-size="64" data-color="#1a1226"></i>
+          <span>Sair do jogo</span>
+        </button>
+      </div>
+    </section>
+
     <section id="screen-result" class="screen result">
       <div class="result-board" id="result-board"></div>
       <button class="side-btn left" type="button" data-gesture data-action="again">

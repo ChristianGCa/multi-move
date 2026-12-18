@@ -32,6 +32,8 @@ export type IconName =
   | 'cave'
   | 'duck'
   | 'lean'
+  | 'stepForward'
+  | 'center'
   | 'camera'
   | 'cameraOff'
   | 'computer';
@@ -109,6 +111,24 @@ export function drawIcon(ctx: Ctx, name: IconName, cx: number, cy: number, size:
       ctx.globalAlpha = 1;
       figure(ctx, l + s * 0.82, t + s * 0.42, s * 0.5, 'down');
       arrow(ctx, l + s * 0.42, cy, l + s * 0.66, cy, s * 0.1);
+      break;
+
+    case 'stepForward':
+      // O contrário do passo para trás: o boneco pequeno (longe) vem e fica grande.
+      ctx.globalAlpha = 0.4;
+      figure(ctx, l + s * 0.82, t + s * 0.42, s * 0.5, 'down');
+      ctx.globalAlpha = 1;
+      figure(ctx, l + s * 0.22, t + s * 0.04, s * 0.92, 'down');
+      arrow(ctx, l + s * 0.66, cy, l + s * 0.42, cy, s * 0.1);
+      break;
+
+    case 'center':
+      // Boneco no meio, com setas das bordas apontando para ele.
+      figure(ctx, cx, t + s * 0.1, s * 0.8, 'down');
+      ctx.fillRect(l, t + s * 0.05, s * 0.04, s * 0.9);
+      ctx.fillRect(l + s * 0.96, t + s * 0.05, s * 0.04, s * 0.9);
+      arrow(ctx, l + s * 0.08, cy, l + s * 0.3, cy, s * 0.09);
+      arrow(ctx, l + s * 0.92, cy, l + s * 0.7, cy, s * 0.09);
       break;
 
     case 'light': {

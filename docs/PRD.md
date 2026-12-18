@@ -1,7 +1,7 @@
 # MultiMove — Especificação do Produto (PRD)
 
 > Documento-fonte para gerar o jogo com Claude Code.
-> Versão 0.11 — 2026-12-18 (minijogo Caverna, em 3D; o menu chega a 6 cartões)
+> Versão 0.12 — 2026-12-18 (sair da partida, dicas de captação, teclas de depuração)
 
 ## 1. Visão
 
@@ -113,10 +113,34 @@ Início ──► Jogadores (1 ou 2) ──► Calibração ──► Escolha do
 ### 4.5 Partida
 - HUD mínimo: tempo (barra que esvazia, não só número) e placar de cada jogador
   na cor dele.
-- Tecla **Espaço** ou **P** pausa; **Esc** volta ao menu (atalhos do adulto ou
-  professor).
+- Tecla **Espaço** ou **P** pausa; **Esc** sai do jogo e volta à escolha de jogo
+  (atalhos do adulto ou professor).
 - Se um jogador sai do quadro por mais de 2 s: pausa automática e "Volte para o
-  seu lugar!".
+  seu lugar!". Volta sozinha quando todos ficam 1 s no quadro.
+- **Desistir:** na pausa aparecem dois botões grandes nas laterais, **Continuar**
+  e **Sair do jogo**, escolhidos com as duas mãos (como nos menus) ou com o
+  mouse. Na pausa automática, só **Sair do jogo** (continuar é sozinho). Se
+  **ninguém** aparece na câmera por 10 s, a partida acaba sozinha e volta à
+  escolha de jogo; o aviso mostra a contagem. Desistir não mostra resultado.
+- **Dicas de captação:** quando a câmera vê mal um jogador por 1,5 s, aparece um
+  aviso pequeno na metade dele da tela, com ícone, som de aviso e a cor dele
+  (`src/ui/trackingHints.ts`). Some 1,5 s depois de resolvido (fica no mínimo
+  2 s):
+  | Situação | Aviso |
+  |---|---|
+  | Ombros 1,45× maiores que na calibração, ou mais de 45% da imagem | "Dê um passo para trás." |
+  | Ombros 0,65× menores que na calibração, ou menos de 7% da imagem | "Chegue um pouco mais perto." |
+  | Topo da cabeça (nariz − 0,6 SW) acima da imagem | "Afaste-se um pouco: a cabeça saiu da tela." |
+  | Meio do corpo a menos de 10% da borda (em 2P, só a borda de fora) | "Vá mais para o meio." |
+  | Luminância média abaixo de 45 (um aviso só, para todos) | "Está escuro. Acenda a luz!" |
+- **Teclas de depuração** (configuração `debugKeys`): um quadro no lado direito
+  mostra as teclas e o valor atual de cada coisa (no meio, durante a pausa):
+  `R` reinicia, `F` termina agora, `[` `]` tiram ou põem 10 s, `N` troca a
+  dificuldade (e reinicia), `G` câmera/personagens, `C` e `V` trocam o
+  personagem de cada jogador, `B` fundo, `K` esqueleto, `H` áreas de colisão,
+  `J` painel técnico, `L` liga/desliga a pausa ao sair do quadro (para testar
+  sozinho) e `I` esconde o quadro. As mudanças ficam salvas como nas
+  configurações. Nenhuma dessas letras é usada pelos minijogos.
 
 ### 4.6 Resultado
 - Placar animado, de 1 a 3 estrelas por jogador e confete.
@@ -283,6 +307,7 @@ Cada minijogo tem uma categoria, usada para variar a trilha (§5.3):
 | `debugSkeleton` | sim / não (desenha os landmarks) | não |
 | `debugPanel` | sim / não (painel técnico: fps, detector, jogadores) | não |
 | `debugHitboxes` | sim / não (áreas de colisão dos minijogos, em verde) | não |
+| `debugKeys` | sim / não (teclas de depuração na partida, com quadro; §4.5) | não |
 | `showBackground` | sim / não (imagem da câmera ou cenário) | sim |
 | `showCharacters` | sim / não (personagens 3D no modo personagens) | sim |
 | `showHandMarkers` | sim / não (círculos onde as mãos "pegam") | sim |

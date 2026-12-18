@@ -414,6 +414,33 @@ h1 span {
   }
 }
 
+/* ---------- Partida ---------- */
+
+/* O jogo fica no canvas embaixo: a seção só segura os botões da pausa. */
+.match {
+  pointer-events: none;
+}
+
+.match-pause {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 22vw) 1fr minmax(180px, 22vw);
+  align-items: center;
+  gap: 3vw;
+  padding: 6vh 4vw;
+  pointer-events: auto;
+}
+
+.match-pause[hidden] {
+  display: none;
+}
+
+/* Alguém saiu do quadro: continuar é automático (volta sozinho); só sair é botão. */
+.match-pause.auto #match-resume {
+  visibility: hidden;
+}
+
 .side-btn {
   --dwell: 0;
   display: flex;

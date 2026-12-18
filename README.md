@@ -49,7 +49,10 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
   cartão ou botão escolhe (o cartão enche de baixo para cima); ao abrir cada tela, o gesto só vale
   depois de 1,5 s. Mouse e teclado também funcionam.
 - **Partida:** barra de tempo e placar na cor de cada jogador. Se alguém sai do quadro por mais
-  de 2 s, pausa sozinha e pede "Volte para o seu lugar!".
+  de 2 s, pausa sozinha e pede "Volte para o seu lugar!". Para desistir: Esc, ou na pausa o botão
+  "Sair do jogo" (com as duas mãos ou o mouse), ou sair todos da câmera por 10 s. Avisos pequenos
+  ajudam a câmera a ver melhor: chegar mais perto, dar um passo para trás, ir para o meio,
+  acender a luz.
 - **Bolhas:** bolhas sobem dentro do alcance de cada jogador (medido na calibração) e estouram
   com as mãos. Normal vale 1, dourada (brilha e é mais rápida) vale 3, gigante (com duas mãozinhas
   desenhadas) vale 5 e precisa das duas mãos ao mesmo tempo. Em 2 jogadores, cada um estoura só
@@ -81,7 +84,9 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
   duração, modo de 2 jogadores, câmera ou personagens 3D (Pocotó, Totó, Miau, Robô, Bip, Penosa,
   Ursão), espelho, moldura de TV, câmera pixelada, volume, câmera e modelo.
 - **Depuração** (nas configurações): mostrar ou esconder o fundo, os personagens 3D, o esqueleto,
-  o marcador das mãos, as áreas de colisão dos minijogos (em verde) e o painel técnico.
+  o marcador das mãos, as áreas de colisão dos minijogos (em verde) e o painel técnico. Com
+  **Teclas de depuração** ligado, a partida mostra um quadro com teclas para trocar personagens,
+  visão, dificuldade e tempo, reiniciar, terminar e mais (lista no PRD §4.5).
 - **Som:** música chiptune própria (calma nos menus, animada na partida, acelerando nos últimos
   10 s), efeitos 8-bit em tudo (gesto, contagem, acertos, fim da partida, resultado) e um
   som de aviso quando aparece uma instrução. Tudo sintetizado no navegador, sem voz e sem arquivos
