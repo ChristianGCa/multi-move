@@ -5,7 +5,7 @@ import type { Player } from '../pose/tracking';
 import type { Settings } from '../settings';
 import type { IconName } from '../ui/icons';
 
-export type GameId = 'bubbles' | 'dodge' | 'statue' | 'mimic' | 'adventure';
+export type GameId = 'bubbles' | 'dodge' | 'statue' | 'mimic' | 'adventure' | 'cave';
 
 /** O que um minijogo recebe ao começar uma partida. */
 export interface GameEnv {

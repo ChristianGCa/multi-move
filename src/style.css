@@ -177,6 +177,13 @@ input:focus-visible {
   gap: 28px;
 }
 
+/* Testes sem câmera, lado a lado. */
+.start-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 h1 {
   margin: 0;
   font-size: clamp(56px, 11vw, 150px);
@@ -785,11 +792,11 @@ h1 {
   gap: 10px;
 }
 
-/* Cinco jogos em 3 + 2: a criança alcança todos do lugar dela, e em 2P cada um
- * tem dois cartões do seu lado. O vão é maior que a margem do gesto (3% da tela
+/* Seis jogos em 3 × 2 (o limite do menu, PRD §4.4): a criança alcança todos do
+ * lugar dela. O vão é maior que a margem do gesto (3% da tela
  * para cada lado), para um cartão não invadir o outro. */
 .tiles-games {
-  /* Três em cima e dois embaixo, centralizados. */
+  /* Três em cima e três embaixo, centralizados. */
   grid-template-columns: repeat(6, 1fr);
   gap: 7vh 0;
   align-content: center;
@@ -802,10 +809,6 @@ h1 {
   height: min(26vh, 270px);
   padding: 10px;
   gap: 6px;
-}
-
-.tiles-games .tile:nth-child(4) {
-  grid-column: 2 / span 2;
 }
 
 .tiles-games .card-anim {

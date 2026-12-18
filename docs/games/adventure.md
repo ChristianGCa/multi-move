@@ -2,13 +2,14 @@
 
 - **Status:** pronto (F7). Agachar previsto na F9.
 - **Pasta:** `src/games/adventure/`
-  - `control.ts`: corpo → comandos (pista, pulo), em SW;
+  - corpo → comandos (pista, pulo) vem do `BodyControl` comum
+    (`src/games/common/bodyControl.ts`), em SW;
   - `course.ts`: regras puras (pista, obstáculos, estrelas, skatista), em metros do mundo;
   - `world.ts`: cena Three.js e telinha da câmera;
   - `scenery.ts`: orla montada em código (uma malha por objeto, cores nos vértices);
   - `AdventureGame.ts`: junta tudo e implementa `Game`.
 - **Categoria:** corpo
-- Única exceção ao Canvas 2D além dos personagens: usa Three.js (CLAUDE.md).
+- Usa Three.js, como a Caverna (exceção registrada no CLAUDE.md).
 
 ## Ideia
 Um skatista 3D, visto de costas, desce a orla sem parar, e a criança é o controle.
@@ -60,15 +61,12 @@ Atenção: o "parado" fica perto do limite de 2 estrelas. Medir na F8.
 novo e explica o problema na tela.
 
 ## Próximo: agachar (F9)
-- **Detecção:** o contrário do pulo. Nariz e ombros **descem juntos** depressa abaixo
-  da altura normal. Não precisa ver as pernas, então vale em qualquer sala.
-  Valores iniciais sugeridos: os do pulo espelhados (0,2 SW abaixo, 0,13 SW em 170 ms),
-  ajustados no teste.
+- **Detecção: já existe.** O `BodyControl` comum detecta o agachar para a Caverna
+  ([cave.md](cave.md)): nariz e ombros descem juntos 0,22 SW, depressa (0,1 SW em
+  300 ms), e a altura normal congela enquanto a criança está agachada. A Aventura
+  só precisa usar `move.duck`.
 - **Não pode contar:** olhar para baixo ou inclinar só a cabeça (nariz sem ombros),
   curvar o tronco para a frente devagar.
-- **Cuidado:** a altura normal é uma mediana de 1,4 s. Um agachamento longo puxa essa
-  referência para baixo e, ao levantar, pode parecer um pulo. A referência deve
-  congelar enquanto a criança está agachada.
 - **Obstáculo:** algo alto para passar por baixo (ex.: faixa ou bandeirola entre dois
   postes), com um sinal próprio (seta para baixo, como a seta verde do pulo).
   Desviar para o lado também vale, como nos cavaletes.

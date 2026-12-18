@@ -11,7 +11,8 @@ export class StartScreen implements Screen {
 
   constructor(private readonly app: App) {
     byId('start-play').addEventListener('click', () => void this.play());
-    byId('start-keys').addEventListener('click', () => app.startKeyboardTest());
+    byId('start-keys').addEventListener('click', () => app.startKeyboardTest('adventure'));
+    byId('start-keys-cave').addEventListener('click', () => app.startKeyboardTest('cave'));
     byId('start-settings').addEventListener('click', () => app.go('settings'));
   }
 

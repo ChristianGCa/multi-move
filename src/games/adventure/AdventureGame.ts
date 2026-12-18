@@ -5,7 +5,7 @@ import { drawIcon } from '../../ui/icons';
 import { Effects } from '../common/effects';
 import { playerUnit } from '../common/hands';
 import type { Game, GameEnv } from '../Game';
-import { BodyControl, LANE_ENTER } from './control';
+import { BodyControl, LANE_ENTER } from '../common/bodyControl';
 import { LEVELS, Run, type Lane, type RunEvent } from './course';
 import type { World } from './world';
 

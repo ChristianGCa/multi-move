@@ -8,7 +8,7 @@ import type { ObstacleKind } from './course';
  * desenhar tudo com poucas chamadas.
  */
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
 // ---------- Materiais ----------
 
@@ -42,7 +42,7 @@ TRI.computeVertexNormals();
 const color = new THREE.Color();
 
 /** Junta peças coloridas numa geometria só. */
-class Build {
+export class Build {
   private readonly parts: THREE.BufferGeometry[] = [];
 
   add(geo: THREE.BufferGeometry, c: number, pos: V3, scale: V3 | number = 1, rot: V3 = [0, 0, 0]): this {
@@ -633,6 +633,6 @@ export class Scenery {
     }
     this.foam.position.x = Math.sin(t * 0.8) * 0.5;
     // A rua serpenteia devagar.
-    bend.value.x = Math.sin(dist / 140) * 0.0005;
+    bend.value.set(Math.sin(dist / 140) * 0.0005, -0.0006);
   }
 }

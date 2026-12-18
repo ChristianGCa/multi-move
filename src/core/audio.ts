@@ -260,6 +260,19 @@ export class Sfx {
     if (now !== null) this.noise('sfx', now, 0.14, 0.12, 'bandpass', 2400);
   }
 
+  /** Caverna: cristal pego (sino agudo, com eco). */
+  crystal(): void {
+    [1568, 2093, 2637].forEach((f, i) => this.tone(f, f, 140, 'triangle', 0.14, i * 45));
+    this.tone(3136, 3136, 220, 'triangle', 0.05, 160);
+  }
+
+  /** Caverna: agachou (sopro descendo). */
+  duck(): void {
+    this.tone(520, 180, 160, 'triangle', 0.14);
+    const now = this.time;
+    if (now !== null) this.noise('sfx', now, 0.12, 0.08, 'lowpass', 900);
+  }
+
   /** Estátua!: a música "congela" (desce de uma vez e tilinta). */
   freeze(): void {
     this.tone(1400, 180, 260, 'square', 0.18);

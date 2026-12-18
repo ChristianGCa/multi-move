@@ -1,7 +1,7 @@
 # MultiMove — Especificação do Produto (PRD)
 
 > Documento-fonte para gerar o jogo com Claude Code.
-> Versão 0.10 — 2026-12-18 (cada minijogo com doc próprio em `docs/games/`; roteiro F7–F12)
+> Versão 0.11 — 2026-12-18 (minijogo Caverna, em 3D; o menu chega a 6 cartões)
 
 ## 1. Visão
 
@@ -43,7 +43,7 @@ Incluído:
 - Minijogo **Bolhas**.
 - Minijogo **Desvia!**
 - Minijogos **Estátua!** e **Imite!** (incluídos depois do MVP original).
-- Minijogo **Aventura**, em 3D (incluído depois do MVP original).
+- Minijogos **Aventura** e **Caverna**, em 3D (incluídos depois do MVP original).
 - Tela de resultado.
 - Configurações salvas no `localStorage`.
 - **Modo personagens** (seção 7.1): no lugar da imagem da câmera, um cenário
@@ -95,12 +95,13 @@ Início ──► Jogadores (1 ou 2) ──► Calibração ──► Escolha do
   não precisam de pernas. Isso resolve salas pequenas e câmeras baixas de notebook.
 
 ### 4.4 Escolha do minijogo
-- Cinco cartões (três em cima, dois embaixo) com animação em loop: Bolhas,
-  Desvia!, Estátua!, Imite! e Aventura. Teclas `1` a `5`.
-- **Limite: grade 3×2, no máximo 6 cartões numa tela** (teclas `1` a `6`). O 6º
-  lugar está reservado para a **Trilha** (§5.3). Antes de entrar um 7º cartão
-  (Voa!, Defende!), é preciso decidir como o menu cresce, sem cartões menores que
-  as duas mãos.
+- Seis cartões (grade 3×2) com animação em loop: Bolhas, Desvia!, Estátua!,
+  Imite!, Aventura e Caverna. Teclas `1` a `6`.
+- **Limite: grade 3×2, no máximo 6 cartões numa tela.** O menu está cheio: o 6º
+  lugar, antes reservado para a Trilha, ficou com a Caverna (decisão do
+  responsável). Antes de entrar a **Trilha** (F10) ou outro jogo (Voa!,
+  Defende!), é preciso decidir como o menu cresce, sem cartões menores que as
+  duas mãos.
 - Selecionáveis com mouse/teclado **e** com gesto: manter **as duas mãos** sobre
   o cartão por 1,5 s (anel de progresso em volta das mãos). Assim a criança
   escolhe sozinha, e um braço passando por cima não escolhe nada. Com uma mão só,
@@ -137,6 +138,7 @@ dificuldade, estrelas e notas de teste. Um minijogo novo começa copiando
 | 3 | Estátua! | `statue` | parar | pronto | [statue.md](games/statue.md) |
 | 4 | Imite! | `mimic` | mãos | pronto | [mimic.md](games/mimic.md) |
 | 5 | Aventura | `adventure` | corpo | pronto (agachar na F9) | [adventure.md](games/adventure.md) |
+| 6 | Caverna | `cave` | corpo | pronto (falta teste com câmera) | [cave.md](games/cave.md) |
 | — | Voa! | `fly` | corpo | proposta (F11) | [fly.md](games/fly.md) |
 | — | Defende! | `keeper` | mãos | proposta (F12) | [keeper.md](games/keeper.md) |
 
@@ -163,7 +165,7 @@ dificuldade, estrelas e notas de teste. Um minijogo novo começa copiando
 Cada minijogo tem uma categoria, usada para variar a trilha (§5.3):
 - **mãos:** alcançar e tocar coisas em volta do corpo (Bolhas, Imite!, Defende!);
 - **corpo:** deslocar o corpo inteiro para os lados, pular, agachar (Desvia!,
-  Aventura, Voa!);
+  Aventura, Caverna, Voa!);
 - **parar:** controle e imobilidade (Estátua!).
 
 ### 5.3 Trilha (sequência de minijogos), prevista na F10
@@ -288,7 +290,7 @@ Cada minijogo tem uma categoria, usada para variar a trilha (§5.3):
 ## 9. Arquitetura técnica
 
 - **Stack:** Vite + TypeScript, Canvas 2D, sem framework de UI. Three.js só
-  para os personagens 3D (seção 7.1) e a Aventura (`docs/games/adventure.md`). Não usar engine
+  para os personagens 3D (seção 7.1), a Aventura e a Caverna (`docs/games/`). Não usar engine
   de jogo no MVP; um game loop próprio com `requestAnimationFrame` basta.
 - **Pose:** `@mediapipe/tasks-vision` (PoseLandmarker), modo `VIDEO`, GPU
   delegate com fallback para CPU. Os arquivos **wasm e `.task` do modelo ficam no
@@ -310,7 +312,8 @@ Cada minijogo tem uma categoria, usada para variar a trilha (§5.3):
       statue/
       mimic/
       adventure/
-      common/    Hands (mãos + colisão contínua), Effects (partículas, "+N"), debug
+      cave/
+      common/    Hands (mãos + colisão contínua), BodyControl (lados, pulo, agachar, braços), Effects, debug
       Game.ts    interfaces Game, GameEnv e GameInfo
       index.ts   registro dos minijogos (nome, intro, ícone, estrelas)
     ui/          telas: start, players, calibration, select, result, settings
@@ -379,9 +382,10 @@ Cada minijogo tem uma categoria, usada para variar a trilha (§5.3):
 | **F5** | Estética retrô, sons sintetizados, resultado com estrelas | jogável sem ler nada |
 | **F6** | Tratamento de erros, README, licenças | erros explicados na tela; build pronto para hospedar |
 | **F7** | Minijogo Aventura, em 3D ([spec](games/adventure.md)) | troca de pista e pulo sem teclado; sempre há caminho livre; teste só com teclado na tela inicial |
+| **F7b** | Minijogo Caverna, em 3D ([spec](games/cave.md)); agachar e braços para cima no `BodyControl` comum | agachar não se confunde com pulo; sem inclinar nunca há castigo; teste só com teclado na tela inicial |
 | **F8** | Qualidade: Vitest (`npm test`) para a lógica pura dos 5 jogos; painel técnico com fps de detecção e de desenho e pontos/min | testes passando; fps de cada jogo medido num notebook fraco e anotado no doc; estrelas recalibradas com crianças (§5.4) |
 | **F9** | Agachar na Aventura, no médio e no difícil ([spec](games/adventure.md#próximo-agachar-f9)) | agachar não é confundido com pulo nem com olhar para baixo; o fácil não muda |
-| **F10** | Trilha: 3 jogos sorteados de 45 s, placar somado (§5.3) | trilha completa sem recalibrar; resultado único no final; 6º cartão no menu |
+| **F10** | Trilha: 3 jogos sorteados de 45 s, placar somado (§5.3) | trilha completa sem recalibrar; resultado único no final; decidir antes onde ela entra no menu (§4.4) |
 | **F11** | Minijogo Voa! ([spec](games/fly.md)) | critérios do `_TEMPLATE.md`, e decisão de como o menu passa de 6 cartões |
 | **F12** | Minijogo Defende! ([spec](games/keeper.md)) | critérios do `_TEMPLATE.md` |
 

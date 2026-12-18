@@ -430,12 +430,12 @@ export class App {
     this.trackerCamera = this.cameraKey;
   }
 
-  /** Começa a Aventura sem câmera, controlada pelas setas (para testar sem se mexer). */
-  startKeyboardTest(): void {
+  /** Começa um jogo 3D sem câmera, controlado pelo teclado (para testar sem se mexer). */
+  startKeyboardTest(game: GameId): void {
     this.keyboardTest = true;
     this.tracker = new PlayerTracker(playerColors, 1, 640, 480);
     this.trackerCamera = '';
-    this.session.game = 'adventure';
+    this.session.game = game;
     this.go('countdown');
   }
 

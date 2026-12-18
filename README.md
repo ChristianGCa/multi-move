@@ -71,6 +71,10 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
   para trocar de pista e pula para ele pular. Carrinhos e caixotes: desviar. Cavaletes e cones (com a
   seta verde): pular. Rampa: voo grátis. Estrela vale 1, estrela grande vale 5, pular um obstáculo vale
   +1 e bater tira 2. Em 2 jogadores a tela é dividida, com a mesma pista para os dois.
+- **Caverna:** um carrinho de mina desce os trilhos de uma caverna com tochas. A criança se inclina para
+  escolher o túnel nas bifurcações (um deles é cheio de cristais; sem inclinar, vai pelo simples),
+  agacha para passar sob tábuas e morcegos, pula as pedras e levanta os braços para pegar cristais
+  pendurados (2 pontos cada). Um ícone grande avisa o que vem pela frente.
 - **Resultado:** pontos subindo, de 1 a 3 estrelas, time somado (cooperativo) ou vencedor
   (competitivo).
 - **Configurações** (engrenagem no início ou no menu de jogos), salvas no navegador: dificuldade,
@@ -85,14 +89,17 @@ Resultado** ("Jogar de novo" repete o jogo sem recalibrar; "Trocar jogo" volta �
 - **Sem precisar ler:** todo botão e aviso tem ícone ou animação. Com uma mão só num botão, duas
   mãozinhas pedem a outra. Pontos sobem com tiques, cada estrela chega com um "ding" e confete.
 - **Visual:** pixel font Press Start 2P (self-hosted) em títulos e números.
-- **Teclas do adulto:** `Espaço`/`P` pausa a partida, `Esc` volta, `1` a `5` escolhem nos menus,
+- **Teclas do adulto:** `Espaço`/`P` pausa a partida, `Esc` volta, `1` a `6` escolhem nos menus,
   `M` tira e põe o som.
 
 ## Testar sem se mexer
 
-Na tela inicial, **Testar a Aventura com as setas do teclado** abre o jogo sem câmera: `←` e `→` trocam de
+Na tela inicial, **Testar a Aventura pelo teclado** abre o jogo sem câmera: `←` e `→` trocam de
 pista e `↑` pula. As setas também funcionam na Aventura com a câmera ligada (em 2 jogadores, o segundo
 usa `A`, `D` e `W`).
+
+**Testar a Caverna pelo teclado** faz o mesmo com a Caverna: `←` e `→` escolhem o túnel, `↑` pula, `↓`
+agacha e `Enter` levanta os braços (segundo jogador: `A`, `D`, `W`, `S` e `E`).
 
 ## Criar um minijogo novo
 

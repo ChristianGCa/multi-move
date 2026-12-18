@@ -1,6 +1,7 @@
 import type { GameId, GameInfo } from './Game';
 import { AdventureGame, preloadAdventure } from './adventure/AdventureGame';
 import { BubblesGame } from './bubbles/BubblesGame';
+import { CaveGame, preloadCave } from './cave/CaveGame';
 import { DodgeGame } from './dodge/DodgeGame';
 import { MimicGame } from './mimic/MimicGame';
 import { StatueGame } from './statue/StatueGame';
@@ -59,6 +60,17 @@ export const games: Record<GameId, GameInfo> = {
     preload: () => void preloadAdventure().catch(() => {}),
     create: (env) => new AdventureGame(env),
     stars: (score, seconds) => perMinute(score, seconds, 30, 60),
+  },
+  cave: {
+    id: 'cave',
+    name: 'Caverna',
+    intro: 'Incline para escolher o túnel, agache, pule e pegue os cristais!',
+    icon: 'cave',
+    // Se falhar, a partida tenta de novo e explica.
+    preload: () => void preloadCave().catch(() => {}),
+    create: (env) => new CaveGame(env),
+    // Simulado: parado, ~5–17 por minuto; jogando tudo certo, 85 (fácil) a 130 (difícil).
+    stars: (score, seconds) => perMinute(score, seconds, 35, 70),
   },
 };
 

@@ -7,7 +7,7 @@ que for mexer.
 
 ## Regras do projeto
 - Idioma da interface: pt-BR. Código e nomes de arquivos em inglês.
-- Vite + TypeScript + Canvas 2D. Sem framework de UI, sem engine de jogo. Exceção: Three.js (WebGL) só para desenhar os personagens 3D do modo personagens (`src/avatar3d/`) e o minijogo Aventura (`src/games/adventure/`).
+- Vite + TypeScript + Canvas 2D. Sem framework de UI, sem engine de jogo. Exceção: Three.js (WebGL) só para desenhar os personagens 3D do modo personagens (`src/avatar3d/`) e os minijogos Aventura (`src/games/adventure/`) e Caverna (`src/games/cave/`).
 - Nenhum dado ou imagem sai do navegador: sem analytics, sem CDN de terceiros (MediaPipe self-hosted em `public/mediapipe/`).
 - Medidas de jogo sempre relativas a `shoulderWidth` do jogador, nunca em pixels fixos.
 - Sem game over, hitboxes generosas, toda instrução com ícone ou animação.

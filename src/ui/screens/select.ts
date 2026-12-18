@@ -183,6 +183,69 @@ function drawCardAnim(canvas: HTMLCanvasElement, id: GameId, now: number): void 
     ctx.translate(0, y - 4);
     kid(x, hop > 2);
     ctx.restore();
+  } else if (id === 'cave') {
+    // Caverna escura com trilho em perspectiva: a criança agacha sob a tábua e
+    // levanta os braços para o cristal.
+    ctx.fillStyle = palette.ink;
+    ctx.fillRect(0, 0, W, H);
+    for (let y = 20; y < H; y++) {
+      const z = (y - 18) / (H - 18);
+      const half = 4 + z * 46;
+      ctx.fillStyle = palette.night;
+      ctx.fillRect(Math.round(48 - half), y, Math.round(half * 2), 1);
+      // Dormentes passando.
+      if (Math.floor(1.4 / z + t * 5) % 2) {
+        ctx.fillStyle = palette.sand;
+        ctx.fillRect(Math.round(48 - z * 12), y, Math.round(z * 24), 1);
+      }
+      ctx.fillStyle = palette.fog;
+      for (const d of [-1, 1]) ctx.fillRect(Math.round(48 + d * z * 9), y, 1, 1);
+    }
+    // Tochas nas paredes.
+    const flick = Math.floor(t * 8) % 2;
+    for (const x of [8, 86]) {
+      ctx.fillStyle = palette.orange;
+      ctx.fillRect(x, 14 - flick, 3, 4 + flick);
+      ctx.fillStyle = palette.sun;
+      ctx.fillRect(x + 1, 16, 1, 2);
+    }
+    const cycle = t % 4;
+    const near = (hit: number) => (cycle - hit + 1.2) / 1.2;
+    const duck = cycle > 0.9 && cycle < 1.5;
+    const reach = cycle > 2.7 && cycle < 3.3;
+    // Tábua listrada (agachar) e cristal pendurado (braços).
+    const plank = near(1.3);
+    if (plank > 0.05 && plank < 1.2) {
+      const z = plank * plank;
+      const w = 6 + z * 50;
+      const y = 18 + z * 14;
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i % 2 ? palette.ink : palette.sun;
+        ctx.fillRect(Math.round(48 - w / 2 + (i * w) / 6), Math.round(y), Math.ceil(w / 6), Math.max(1, Math.round(z * 5)));
+      }
+    }
+    const gem = near(3.1);
+    if (gem > 0.05 && gem < 1.2) {
+      const z = gem * gem;
+      const s = 2 + z * 6;
+      const y = 14 + z * 14;
+      ctx.fillStyle = palette.stone;
+      ctx.fillRect(48, 0, 1, Math.round(y - s));
+      ctx.fillStyle = palette.pink;
+      ctx.fillRect(Math.round(48 - s / 2), Math.round(y - s), Math.round(s), Math.round(s * 1.5));
+    }
+    // Carrinho com a criança dentro.
+    ctx.save();
+    ctx.translate(0, duck ? 6 : 0);
+    kid(48, reach);
+    ctx.restore();
+    ctx.fillStyle = palette.ember;
+    ctx.fillRect(36, 50, 24, 10);
+    ctx.fillStyle = palette.dusk;
+    ctx.fillRect(35, 49, 26, 2);
+    ctx.fillStyle = palette.ink;
+    ctx.fillRect(39, 60, 4, 3);
+    ctx.fillRect(53, 60, 4, 3);
   } else {
     const kx = 48 + Math.sin(t * 1.6) * 24;
     kid(kx, false);
