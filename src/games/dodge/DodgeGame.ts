@@ -12,7 +12,7 @@ import type { Game, GameEnv } from '../Game';
 import { Bonks } from './bonk';
 import { blockSprite, starSprite } from './sprites';
 
-// Todas as medidas em SW (shoulderWidth do jogador), PRD §5.2.
+// Todas as medidas em SW (shoulderWidth do jogador), docs/games/dodge.md.
 
 /**
  * Hitbox do jogador: um círculo do tamanho da cabeça (o raio estável do
@@ -42,30 +42,36 @@ const KID_SPEED = 1.2;
 const RETRY_MS = 250;
 /** Passar do meio da tela mais que isso (SW) = está no lado do outro. */
 const CROSS_MARGIN = 0.3;
+/** Durante o aviso, o bloco entra devagar pelo topo até mostrar esta fração dele. */
+const PEEK = 0.75;
+/** Depois do aviso, o bloco leva isso para chegar à velocidade de queda (ms): começa devagar. */
+const ACCEL_MS = 700;
 
 interface Level {
   /** Velocidade de queda (SW/s) e intervalo entre blocos (ms): do começo ao fim da rodada. */
   speed: [number, number];
   every: [number, number];
-  /** Tempo da sombra antes da queda (o PRD pede pelo menos 0,8 s). */
+  /** Tempo do aviso (o bloco aparecendo devagar no topo) antes da queda; pelo menos 0,8 s. */
   warnMs: number;
   starEvery: number;
   starSpeed: number;
 }
 
 const LEVELS: Record<Difficulty, Level> = {
-  easy: { speed: [1.6, 2.6], every: [1700, 1000], warnMs: 1200, starEvery: 1800, starSpeed: 1.2 },
-  medium: { speed: [2.2, 3.4], every: [1300, 750], warnMs: 1000, starEvery: 1700, starSpeed: 1.5 },
-  hard: { speed: [2.8, 4.4], every: [1000, 550], warnMs: 800, starEvery: 1600, starSpeed: 1.8 },
+  easy: { speed: [1.25, 2.0], every: [1900, 1200], warnMs: 1500, starEvery: 1800, starSpeed: 1.1 },
+  medium: { speed: [1.8, 2.8], every: [1450, 850], warnMs: 1200, starEvery: 1700, starSpeed: 1.4 },
+  hard: { speed: [2.4, 3.7], every: [1100, 620], warnMs: 950, starEvery: 1600, starSpeed: 1.7 },
 };
 
 interface Block {
   owner: number;
   x: number;
-  /** Centro; enquanto avisa, fica acima da área visível. */
+  /** Centro; enquanto avisa, entra devagar pelo topo da área visível. */
   y: number;
+  /** Onde nasceu (escondido acima da tela). */
+  y0: number;
   size: number;
-  /** Pixels do frame por ms. */
+  /** Velocidade máxima de queda, em pixels do frame por ms. */
   speed: number;
   /** Até quando a sombra avisa antes de cair. */
   fallAt: number;
@@ -92,6 +98,16 @@ interface PlayerState {
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const smooth = (t: number) => {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * (3 - 2 * k);
+};
+
+/**
+ * Tempo (ms) para um bloco ainda avisando descer `d` pixels depois do aviso:
+ * começa devagar e acelera até `speed` em ACCEL_MS (média de meia velocidade).
+ */
+const fallTime = (d: number, speed: number) => d / speed + (d >= (speed * ACCEL_MS) / 2 ? ACCEL_MS / 2 : 0);
 /** Círculo cruzando um quadrado (centro e metade do lado). */
 const circleHitsSquare = (c: Head, sx: number, sy: number, half: number) => {
   const dx = Math.max(Math.abs(c.x - sx) - half, 0);
@@ -105,7 +121,7 @@ export function headHit(p: Player): Head | null {
 }
 
 /**
- * Desvia! (PRD §5.2): blocos caem do céu (com sombra de aviso antes) e a
+ * Desvia! (docs/games/dodge.md): blocos caem do céu (com sombra de aviso antes) e a
  * criança vai para os lados para desviar. Estrelas valem pontos, pegas com a
  * cabeça ou as mãos. Ficar 5 s sem ser atingido também vale ponto.
  */
@@ -183,7 +199,13 @@ export class DodgeGame implements Game {
     const vis = this.env.visible();
     const bottom = vis.y + vis.h;
     for (const b of this.blocks) {
-      if (now >= b.fallAt) b.y += b.speed * dt;
+      if (now < b.fallAt) {
+        // Aviso: aparece devagar no alto da tela.
+        b.y = b.y0 + PEEK * b.size * smooth(1 - (b.fallAt - now) / b.warnMs);
+      } else {
+        // Queda: começa devagar e acelera, suave.
+        b.y += b.speed * smooth((now - b.fallAt) / ACCEL_MS) * dt;
+      }
       if (b.y - b.size / 2 > bottom) b.done = true;
     }
     for (const s of this.stars) {
@@ -223,6 +245,7 @@ export class DodgeGame implements Game {
       owner: i,
       x,
       y: vis.y - size / 2,
+      y0: vis.y - size / 2,
       size,
       speed,
       fallAt: now + lv.warnMs,
@@ -234,7 +257,7 @@ export class DodgeGame implements Game {
   }
 
   /**
-   * Justiça (PRD §5.2, colisão justa): com um bloco novo em `x`, a criança
+   * Justiça (docs/games/dodge.md, colisão justa): com um bloco novo em `x`, a criança
    * ainda consegue sair de baixo de tudo andando devagar, antes de cada bloco
    * chegar na cabeça? Cada bloco tem o seu tempo até o impacto (os que já
    * estão caindo dão menos tempo que o novo).
@@ -246,12 +269,16 @@ export class DodgeGame implements Game {
     const lo = l + hw / 2;
     const hi = Math.max(lo, r - hw / 2);
     const vis = this.env.visible();
-    const fresh = { x, y: vis.y - size / 2, size, speed, fallAt: now + this.level.warnMs };
+    // O bloco novo começa a cair já mostrando PEEK dele.
+    const fresh = { x, y: vis.y - size / 2 + PEEK * size, size, speed, fallAt: now + this.level.warnMs };
     // Trecho onde o centro da cabeça é atingido por cada bloco, e em quanto tempo.
     const spans = [...this.blocks.filter((b) => b.owner === i && !b.done && b.y - b.size / 2 < headBottom), fresh]
       .map((b) => {
         const half = (hw + b.size * BLOCK_HITBOX) / 2 + ESCAPE_MARGIN * u;
-        const fall = Math.max(0, headTop - (b.y + (b.size * BLOCK_HITBOX) / 2)) / b.speed;
+        // Ainda avisando: vai descer o resto do PEEK e acelerar; já caindo, conta a velocidade máxima (pior caso).
+        const from = b.fallAt > now ? b === fresh ? b.y : (b as Block).y0 + PEEK * b.size : b.y;
+        const d = Math.max(0, headTop - (from + (b.size * BLOCK_HITBOX) / 2));
+        const fall = b.fallAt > now ? fallTime(d, b.speed) : d / b.speed;
         return { a: b.x - half, b: b.x + half, t: Math.max(0, b.fallAt - now) + fall };
       })
       .sort((p, q) => p.a - q.a);
@@ -311,7 +338,7 @@ export class DodgeGame implements Game {
     this.nextStar[i] = now + lv.starEvery * rand(0.7, 1.3);
   }
 
-  /** 2P: avisa quando alguém entra no lado do outro (PRD §5.2). */
+  /** 2P: avisa quando alguém entra no lado do outro (docs/games/dodge.md). */
   private checkSide(p: Player, i: number, now: number): void {
     const st = this.state[i];
     if (this.env.players.length < 2 || !p.center || !p.isPresent(now)) {
@@ -397,31 +424,21 @@ export class DodgeGame implements Game {
       ctx.globalAlpha = 1;
     }
 
-    // Sombras de aviso no topo: crescem e piscam mais rápido até o bloco cair.
-    const warnY = snap(H * 0.075);
     for (const b of this.blocks) {
-      if (now >= b.fallAt) continue;
-      const t = 1 - (b.fallAt - now) / b.warnMs;
-      const s = view.frameToScreen(b.x, 0);
-      const w = b.size * view.scale * (0.5 + 0.5 * t);
-      const blink = Math.floor(now / (t > 0.6 ? 80 : 160)) % 2 === 0;
-      ctx.globalAlpha = 0.75;
-      ctx.fillStyle = palette.ink;
-      ctx.fillRect(snap(s.x - w / 2), warnY, snap(w), px * 3);
-      if (blink) {
-        // Setinha para baixo.
-        ctx.fillStyle = palette.ember;
-        for (let k = 0; k < 4; k++) ctx.fillRect(snap(s.x) - (3 - k) * px, warnY + (4 + k) * px, (7 - 2 * k) * px, px);
-      }
-    }
-    ctx.globalAlpha = 1;
-
-    for (const b of this.blocks) {
-      if (now < b.fallAt) continue;
+      const warning = now < b.fallAt;
+      const t = warning ? 1 - (b.fallAt - now) / b.warnMs : 1;
+      // Avisando: balança de leve, cada vez mais rápido, antes de soltar.
+      const wobble = warning ? Math.sin(now / (t > 0.6 ? 45 : 90)) * px * (0.5 + t) : 0;
       const s = view.frameToScreen(b.x, b.y);
       const n = Math.max(6, Math.round((b.size * view.scale) / px));
       const size = n * px;
-      ctx.drawImage(blockSprite(n), snap(s.x - size / 2), snap(s.y - size / 2), size, size);
+      ctx.drawImage(blockSprite(n), snap(s.x - size / 2 + wobble), snap(s.y - size / 2), size, size);
+      if (warning && Math.floor(now / (t > 0.6 ? 80 : 160)) % 2 === 0) {
+        // Setinha para baixo, logo embaixo do bloco.
+        const y = snap(s.y + size / 2) + px * 2;
+        ctx.fillStyle = palette.ember;
+        for (let k = 0; k < 4; k++) ctx.fillRect(snap(s.x) - (3 - k) * px, y + k * px, (7 - 2 * k) * px, px);
+      }
     }
     this.bonks.renderDebris(ctx, view, now, px, blockSprite);
 

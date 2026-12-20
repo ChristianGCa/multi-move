@@ -5,7 +5,7 @@ import type { Player } from '../pose/tracking';
 import type { Settings } from '../settings';
 import type { IconName } from '../ui/icons';
 
-export type GameId = 'bubbles' | 'dodge' | 'statue' | 'mimic';
+export type GameId = 'bubbles' | 'dodge' | 'statue' | 'mimic' | 'adventure' | 'cave';
 
 /** O que um minijogo recebe ao começar uma partida. */
 export interface GameEnv {
@@ -19,6 +19,8 @@ export interface GameEnv {
   sfx: Sfx;
   /** Liga ou para a música da partida (a pausa continua mandando nela). */
   music(on: boolean): void;
+  /** Teste pelo teclado: sem câmera e sem ninguém para detectar. */
+  keyboard: boolean;
 }
 
 /**
@@ -29,6 +31,8 @@ export interface Game {
   /** dt em ms; só é chamado com a partida rodando (não durante a pausa). */
   update(dt: number, now: number): void;
   render(ctx: CanvasRenderingContext2D, view: Viewport, now: number): void;
+  /** Tecla apertada com a partida rodando; retorna true se usou. */
+  onKey?(e: KeyboardEvent): boolean;
   /** Pontos de cada jogador, na ordem de `env.players`. */
   readonly scores: readonly number[];
 }
@@ -40,6 +44,8 @@ export interface GameInfo {
   /** Explicação curta, mostrada antes da contagem. */
   intro: string;
   icon: IconName;
+  /** Carrega com antecedência o que for pesado (chamado na contagem). */
+  preload?(): void;
   create(env: GameEnv): Game;
   /** De 1 a 3 estrelas (nunca zero: sem game over). */
   stars(score: number, seconds: number): 1 | 2 | 3;

@@ -22,7 +22,7 @@ export function playerUnit(p: Player, frameW: number): number {
   return p.calibration?.shoulderWidth || p.unit || frameW * 0.12;
 }
 
-/** Ponto médio de pulso, indicador e mindinho (PRD §5.1), só com os visíveis. */
+/** Ponto médio de pulso, indicador e mindinho (docs/games/bubbles.md), só com os visíveis. */
 export function handPoint(body: Body, side: 'left' | 'right'): Vec | null {
   const ids = side === 'left' ? [LM.leftWrist, LM.leftIndex, LM.leftPinky] : [LM.rightWrist, LM.rightIndex, LM.rightPinky];
   let x = 0;

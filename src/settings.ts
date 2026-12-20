@@ -25,6 +25,8 @@ export interface Settings {
   debugPanel: boolean;
   /** Depuração: áreas de colisão dos minijogos (mãos, cabeça, bolhas, blocos, estrelas). */
   debugHitboxes: boolean;
+  /** Depuração: teclas para mudar coisas durante a partida, com um quadro mostrando quais são. */
+  debugKeys: boolean;
   /** Fundo: a imagem da câmera ou o cenário. Desligado, fica só o fundo escuro. */
   showBackground: boolean;
   /** Personagens 3D no modo personagens. */
@@ -56,6 +58,7 @@ export const DEFAULTS: Readonly<Settings> = {
   debugSkeleton: false,
   debugPanel: false,
   debugHitboxes: false,
+  debugKeys: false,
   showBackground: true,
   showCharacters: true,
   showHandMarkers: true,
@@ -88,6 +91,7 @@ function sanitize(raw: Partial<Record<keyof Settings, unknown>>): Settings {
     // Antes o painel ligava junto com o esqueleto: quem já usava continua vendo.
     debugPanel: bool(raw.debugPanel, bool(raw.debugSkeleton, d.debugPanel)),
     debugHitboxes: bool(raw.debugHitboxes, d.debugHitboxes),
+    debugKeys: bool(raw.debugKeys, d.debugKeys),
     showBackground: bool(raw.showBackground, d.showBackground),
     showCharacters: bool(raw.showCharacters, d.showCharacters),
     showHandMarkers: bool(raw.showHandMarkers, d.showHandMarkers),

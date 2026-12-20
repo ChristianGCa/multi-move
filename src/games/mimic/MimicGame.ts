@@ -8,7 +8,7 @@ import { Effects } from '../common/effects';
 import { playerUnit } from '../common/hands';
 import type { Game, GameEnv } from '../Game';
 import { armPath, drawFigure, strokePath } from './figure';
-import { POSES, armLandmarks, armMatches, flip, isResting, type ArmPose } from './poses';
+import { POSES, SIMILAR_POSE, armLandmarks, armMatches, flip, isResting, poseDistance, type ArmPose } from './poses';
 
 interface Level {
   /** Erro aceito em cada parte do braço (graus). */
@@ -20,9 +20,10 @@ interface Level {
 }
 
 const LEVELS: Record<Difficulty, Level> = {
-  easy: { tolerance: 38, holdMs: 600, limitMs: 9000 },
-  medium: { tolerance: 31, holdMs: 800, limitMs: 7000 },
-  hard: { tolerance: 25, holdMs: 1000, limitMs: 5500 },
+  // Revisto no teste: com 38° no fácil, uma pose mal feita já passava.
+  easy: { tolerance: 28, holdMs: 900, limitMs: 9000 },
+  medium: { tolerance: 24, holdMs: 1000, limitMs: 7000 },
+  hard: { tolerance: 20, holdMs: 1100, limitMs: 5500 },
 };
 
 const POINTS = 2;
@@ -47,7 +48,7 @@ interface PlayerState {
 }
 
 /**
- * Imite! (PRD §5.4): aparece uma pose de braços, e cada criança a copia. Os
+ * Imite! (docs/games/mimic.md): aparece uma pose de braços, e cada criança a copia. Os
  * braços pedidos aparecem em volta do corpo dela, como na calibração. Se o
  * tempo acaba, vem outra pose, sem perder pontos.
  */
@@ -75,18 +76,35 @@ export class MimicGame implements Game {
     return playerUnit(p, this.env.frame.w);
   }
 
-  /** Sorteia sem repetir até passar por todas, e nunca a mesma duas vezes seguidas. */
+  /**
+   * Sorteia sem repetir até passar por todas, e nunca uma pose parecida com a
+   * anterior (nem espelhada): a criança precisa perceber que mudou.
+   */
   private nextPose(): void {
-    if (!this.bag.length) {
-      this.bag = [...POSES[this.env.settings.difficulty]];
-      for (let i = this.bag.length - 1; i > 0; i--) {
+    const prev: ArmPose | undefined = this.pose;
+    const shuffled = () => {
+      const bag = POSES[this.env.settings.difficulty].filter((p) => p.name !== prev?.name);
+      for (let i = bag.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]];
+        [bag[i], bag[j]] = [bag[j], bag[i]];
       }
-      if (this.pose && this.bag[this.bag.length - 1].name === this.pose.name) this.bag.reverse();
+      return bag;
+    };
+    // Cada pose em um dos dois lados, o mais diferente da anterior.
+    const oriented = (p: ArmPose): ArmPose => {
+      const options = Math.random() < 0.5 ? [p, flip(p)] : [flip(p), p];
+      return prev ? options.find((o) => poseDistance(o, prev) > SIMILAR_POSE) ?? options[0] : options[0];
+    };
+    const differs = (p: ArmPose) => !prev || poseDistance(oriented(p), prev) > SIMILAR_POSE;
+    if (!this.bag.length) this.bag = shuffled();
+    let k = this.bag.findIndex(differs);
+    if (k < 0) {
+      // As que sobraram são todas parecidas com a anterior: o saco recomeça.
+      this.bag = shuffled();
+      k = Math.max(0, this.bag.findIndex(differs));
     }
-    const next = this.bag.pop()!;
-    this.pose = Math.random() < 0.5 ? flip(next) : next;
+    const [next] = this.bag.splice(k, 1);
+    this.pose = oriented(next);
     this.poseStart = this.t;
     this.restUntil = null;
     for (const s of this.state) {

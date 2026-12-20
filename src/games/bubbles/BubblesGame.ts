@@ -10,7 +10,7 @@ import { Hands, playerUnit } from '../common/hands';
 import type { Game, GameEnv } from '../Game';
 import { bubbleSprite, type BubbleKind } from './sprites';
 
-// Todas as medidas em SW (shoulderWidth do jogador), PRD §5.1.
+// Todas as medidas em SW (shoulderWidth do jogador), docs/games/bubbles.md.
 
 /** Tabela de dificuldade do PRD (raios revistos no teste: os originais cobriam o corpo todo). */
 const LEVELS: Record<Difficulty, { count: number; speed: number; radius: number; giantRadius: number }> = {
@@ -55,7 +55,7 @@ interface Bubble {
 }
 
 /**
- * Bolhas (PRD §5.1): bolhas sobem dentro do alcance de cada jogador e ele
+ * Bolhas (docs/games/bubbles.md): bolhas sobem dentro do alcance de cada jogador e ele
  * estoura com as mãos. Dourada vale 3, gigante vale 5 e precisa das duas mãos.
  */
 export class BubblesGame implements Game {

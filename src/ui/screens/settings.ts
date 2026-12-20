@@ -169,6 +169,12 @@ export class SettingsScreen implements Screen {
           options: yesNo('Mostrar', 'Esconder'),
         }),
         this.choice({ key: 'debugPanel', label: 'Painel técnico', options: yesNo('Mostrar', 'Esconder') }),
+        this.choice({
+          key: 'debugKeys',
+          label: 'Teclas de depuração',
+          help: 'Na partida: trocar personagens, visão, dificuldade, tempo, reiniciar… Um quadro mostra as teclas.',
+          options: yesNo('Ligar', 'Desligar'),
+        }),
       ),
     );
   }

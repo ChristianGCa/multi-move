@@ -17,6 +17,10 @@
         <button id="start-play" class="btn btn-play" type="button" autofocus>
           <i data-icon="play" data-size="44" data-color="#1a1226"></i>Jogar
         </button>
+        <div class="start-keys">
+          <button id="start-keys" class="link link-panel" type="button" title="Sem câmera: setas para os lados e para pular">Testar a Aventura pelo teclado</button>
+          <button id="start-keys-cave" class="link link-panel" type="button" title="Sem câmera: setas, ↓ agacha, Enter levanta os braços">Testar a Caverna pelo teclado</button>
+        </div>
       </div>
       <button id="start-settings" class="btn btn-square corner" type="button" aria-label="Configurações">
         <i data-icon="gear" data-size="40" data-color="#1a1226"></i>
@@ -66,12 +70,34 @@
           <canvas class="card-anim" data-anim="mimic"></canvas>
           <span class="tile-name">Imite!</span>
         </button>
+        <button class="tile game-card" type="button" data-gesture data-game="adventure">
+          <canvas class="card-anim" data-anim="adventure"></canvas>
+          <span class="tile-name">Aventura</span>
+        </button>
+        <button class="tile game-card" type="button" data-gesture data-game="cave">
+          <canvas class="card-anim" data-anim="cave"></canvas>
+          <span class="tile-name">Caverna</span>
+        </button>
       </div>
       <nav class="adult-bar">
         <button type="button" data-action="players">← Jogadores</button>
         <button type="button" data-action="recalibrate">Calibrar de novo</button>
         <button type="button" data-action="settings">Configurações</button>
       </nav>
+    </section>
+
+    <!-- Partida: o jogo é desenhado no canvas; aqui só os botões da pausa (gesto ou mouse). -->
+    <section id="screen-match" class="screen match">
+      <div id="match-pause" class="match-pause" hidden>
+        <button id="match-resume" class="side-btn left" type="button" data-gesture>
+          <i data-icon="play" data-size="64" data-color="#1a1226"></i>
+          <span>Continuar</span>
+        </button>
+        <button id="match-quit" class="side-btn right" type="button" data-gesture>
+          <i data-icon="back" data-size="64" data-color="#1a1226"></i>
+          <span>Sair do jogo</span>
+        </button>
+      </div>
     </section>
 
     <section id="screen-result" class="screen result">

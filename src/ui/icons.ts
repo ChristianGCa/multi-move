@@ -27,6 +27,13 @@ export type IconName =
   | 'music'
   | 'statue'
   | 'mimic'
+  | 'adventure'
+  | 'jump'
+  | 'cave'
+  | 'duck'
+  | 'lean'
+  | 'stepForward'
+  | 'center'
   | 'camera'
   | 'cameraOff'
   | 'computer';
@@ -104,6 +111,24 @@ export function drawIcon(ctx: Ctx, name: IconName, cx: number, cy: number, size:
       ctx.globalAlpha = 1;
       figure(ctx, l + s * 0.82, t + s * 0.42, s * 0.5, 'down');
       arrow(ctx, l + s * 0.42, cy, l + s * 0.66, cy, s * 0.1);
+      break;
+
+    case 'stepForward':
+      // O contrário do passo para trás: o boneco pequeno (longe) vem e fica grande.
+      ctx.globalAlpha = 0.4;
+      figure(ctx, l + s * 0.82, t + s * 0.42, s * 0.5, 'down');
+      ctx.globalAlpha = 1;
+      figure(ctx, l + s * 0.22, t + s * 0.04, s * 0.92, 'down');
+      arrow(ctx, l + s * 0.66, cy, l + s * 0.42, cy, s * 0.1);
+      break;
+
+    case 'center':
+      // Boneco no meio, com setas das bordas apontando para ele.
+      figure(ctx, cx, t + s * 0.1, s * 0.8, 'down');
+      ctx.fillRect(l, t + s * 0.05, s * 0.04, s * 0.9);
+      ctx.fillRect(l + s * 0.96, t + s * 0.05, s * 0.04, s * 0.9);
+      arrow(ctx, l + s * 0.08, cy, l + s * 0.3, cy, s * 0.09);
+      arrow(ctx, l + s * 0.92, cy, l + s * 0.7, cy, s * 0.09);
       break;
 
     case 'light': {
@@ -321,6 +346,95 @@ export function drawIcon(ctx: Ctx, name: IconName, cx: number, cy: number, size:
       figure(ctx, l + s * 0.26, t + s * 0.12, s * 0.76, 'up');
       ctx.globalAlpha = 0.5;
       figure(ctx, l + s * 0.74, t + s * 0.12, s * 0.76, 'up');
+      break;
+
+    case 'adventure':
+      // Boneco em cima de um skate, com risquinhos de velocidade.
+      figure(ctx, cx + s * 0.06, t + s * 0.02, s * 0.72, 'up');
+      ctx.beginPath();
+      ctx.moveTo(l + s * 0.14, t + s * 0.74);
+      ctx.lineTo(l + s * 0.24, t + s * 0.8);
+      ctx.lineTo(l + s * 0.88, t + s * 0.8);
+      ctx.lineTo(l + s * 0.98, t + s * 0.74);
+      for (const y of [0.3, 0.46]) {
+        ctx.moveTo(l, t + s * y);
+        ctx.lineTo(l + s * 0.18, t + s * y);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      for (const x of [0.34, 0.78]) {
+        ctx.moveTo(l + s * x, t + s * 0.91);
+        ctx.arc(l + s * x, t + s * 0.91, s * 0.07, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      break;
+
+    case 'jump':
+      figure(ctx, l + s * 0.36, t + s * 0.06, s * 0.66, 'up');
+      arrow(ctx, l + s * 0.82, t + s * 0.8, l + s * 0.82, t + s * 0.12, s * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(l + s * 0.14, t + s * 0.94);
+      ctx.lineTo(l + s * 0.58, t + s * 0.94);
+      ctx.stroke();
+      break;
+
+    case 'cave': {
+      // Carrinho de mina com o boneco de braços para cima e um cristal no alto.
+      figure(ctx, cx, t + s * 0.16, s * 0.5, 'up');
+      ctx.beginPath();
+      ctx.moveTo(l + s * 0.14, t + s * 0.52);
+      ctx.lineTo(l + s * 0.86, t + s * 0.52);
+      ctx.lineTo(l + s * 0.76, t + s * 0.82);
+      ctx.lineTo(l + s * 0.24, t + s * 0.82);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      for (const x of [0.32, 0.68]) {
+        ctx.moveTo(l + s * x + s * 0.07, t + s * 0.9);
+        ctx.arc(l + s * x, t + s * 0.9, s * 0.07, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.fillRect(l, t + s * 0.97, s, s * 0.03);
+      const gx = l + s * 0.84;
+      const gy = t + s * 0.14;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - s * 0.13);
+      ctx.lineTo(gx + s * 0.08, gy);
+      ctx.lineTo(gx, gy + s * 0.13);
+      ctx.lineTo(gx - s * 0.08, gy);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+
+    case 'duck': {
+      // Boneco agachado embaixo de uma tábua, com uma seta para baixo.
+      ctx.fillRect(l + s * 0.04, t + s * 0.1, s * 0.92, s * 0.1);
+      const x = l + s * 0.42;
+      const r = s * 0.09;
+      ctx.beginPath();
+      ctx.arc(x + s * 0.06, t + s * 0.44, r, 0, Math.PI * 2);
+      ctx.moveTo(x, t + s * 0.54);
+      ctx.lineTo(x - s * 0.08, t + s * 0.74);
+      ctx.lineTo(x + s * 0.12, t + s * 0.82);
+      ctx.lineTo(x - s * 0.02, t + s * 0.96);
+      ctx.moveTo(x - s * 0.08, t + s * 0.74);
+      ctx.lineTo(x - s * 0.16, t + s * 0.96);
+      ctx.moveTo(x - s * 0.02, t + s * 0.6);
+      ctx.lineTo(x + s * 0.18, t + s * 0.7);
+      ctx.stroke();
+      arrow(ctx, l + s * 0.82, t + s * 0.32, l + s * 0.82, t + s * 0.88, s * 0.14);
+      break;
+    }
+
+    case 'lean':
+      // Boneco inclinado, com setas para os dois lados.
+      ctx.save();
+      ctx.translate(cx, t + s * 0.78);
+      ctx.rotate(-0.3);
+      figure(ctx, 0, -s * 0.7, s * 0.68, 'down');
+      ctx.restore();
+      arrow(ctx, l + s * 0.08, t + s * 0.92, l + s * 0.92, t + s * 0.92, s * 0.12, true);
       break;
 
     case 'camera':

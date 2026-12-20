@@ -154,6 +154,13 @@ input:focus-visible {
   padding: 8px;
 }
 
+/* Link sobre o cenário: com fundo, para dar para ler. */
+.link-panel {
+  padding: 10px 14px;
+  background: rgb(26 18 38 / 0.8);
+  font-size: var(--t-s);
+}
+
 /* ---------- Início ---------- */
 
 .start {
@@ -168,6 +175,13 @@ input:focus-visible {
   flex-direction: column;
   align-items: flex-start;
   gap: 28px;
+}
+
+/* Testes sem câmera, lado a lado. */
+.start-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 h1 {
@@ -398,6 +412,33 @@ h1 span {
   to {
     transform: scale(1);
   }
+}
+
+/* ---------- Partida ---------- */
+
+/* O jogo fica no canvas embaixo: a seção só segura os botões da pausa. */
+.match {
+  pointer-events: none;
+}
+
+.match-pause {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 22vw) 1fr minmax(180px, 22vw);
+  align-items: center;
+  gap: 3vw;
+  padding: 6vh 4vw;
+  pointer-events: auto;
+}
+
+.match-pause[hidden] {
+  display: none;
+}
+
+/* Alguém saiu do quadro: continuar é automático (volta sozinho); só sair é botão. */
+.match-pause.auto #match-resume {
+  visibility: hidden;
 }
 
 .side-btn {
@@ -778,15 +819,20 @@ h1 {
   gap: 10px;
 }
 
-/* Quatro jogos em 2×2: a criança alcança todos do lugar dela, e em 2P cada um
- * tem dois cartões do seu lado. O vão é maior que a margem do gesto (3% da tela
+/* Seis jogos em 3 × 2 (o limite do menu, PRD §4.4): a criança alcança todos do
+ * lugar dela. O vão é maior que a margem do gesto (3% da tela
  * para cada lado), para um cartão não invadir o outro. */
 .tiles-games {
-  gap: 7vh 16vw;
+  /* Três em cima e três embaixo, centralizados. */
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7vh 0;
   align-content: center;
 }
 
 .tiles-games .tile {
+  grid-column: span 2;
+  justify-self: center;
+  width: min(21vw, 340px);
   height: min(26vh, 270px);
   padding: 10px;
   gap: 6px;
